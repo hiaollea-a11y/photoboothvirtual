@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, CalendarDays, Images, Palette, Settings, HelpCircle } from "lucide-react";
 import { Brand } from "./brand";
+import { signOutAction } from "@/app/auth-actions";
 
 const links = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -30,9 +31,10 @@ export function Sidebar() {
         <Link href="/dashboard/settings" className="side-link"><Settings size={17}/> Settings</Link>
         <a href="mailto:support@evermemory.example" className="side-link"><HelpCircle size={17}/> Help & support</a>
         <div className="profile-mini">
-          <div className="avatar">AB</div>
-          <div><strong>Alya & Bima</strong><span>Couple workspace</span></div>
+          <div className="avatar">EM</div>
+          <div><strong>Evermemory</strong><span>Your workspace</span></div>
         </div>
+        <form action={signOutAction}><button className="side-link" type="submit" style={{ width: "100%", background: "transparent", border: 0, cursor: "pointer", textAlign: "left" }}>Sign out</button></form>
       </div>
     </aside>
   );

@@ -25,6 +25,7 @@ A mobile-first, multi-tenant foundation for a premium editorial wedding photoboo
 3. Create a Supabase project and fill in the URL and anon key.
 4. Run the SQL in `supabase/migrations/0001_initial_schema.sql` in Supabase SQL Editor.
 5. Create a **private** storage bucket named `event-photos`.
+6. Run `supabase/migrations/0002_auth_onboarding.sql` in SQL Editor to create the auth-user workspace trigger.
 6. Run:
 
    ```bash
@@ -40,6 +41,8 @@ The UI can be previewed without Supabase credentials. Authentication and databas
 
 - `/` — marketing landing page
 - `/login` — couple sign-in
+- `/register` — account registration
+- `/auth/callback` — email verification callback
 - `/dashboard` — couple dashboard shell
 - `/dashboard/events` — event list
 - `/dashboard/gallery` — private gallery shell
@@ -49,7 +52,7 @@ The UI can be previewed without Supabase credentials. Authentication and databas
 ## Important implementation notes
 
 This is a foundation, not a production-ready release. Before accepting real wedding uploads:
-- complete sign-up/invitation and password recovery flows;
+- complete password recovery and account-management flows;
 - implement server-side event lookup and signed upload URLs;
 - add camera capture persistence and upload validation;
 - add per-organization and per-event RLS tests;

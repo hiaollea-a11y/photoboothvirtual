@@ -8,7 +8,7 @@ export function DashboardShell({ children, title, subtitle }: {
     <main className="dashboard-main">
       <header className="dash-header">
         <div><p className="eyebrow">YOUR WORKSPACE</p><h1>{title}</h1>{subtitle && <p className="muted">{subtitle}</p>}</div>
-        <div className="header-actions"><span className="status-dot"/> <span className="small-muted">Workspace preview</span><div className="avatar">AB</div></div>
+        <div className="header-actions"><span className="status-dot"/> <span className="small-muted">Your private workspace</span><div className="avatar">EM</div></div>
       </header>
       {children}
     </main>

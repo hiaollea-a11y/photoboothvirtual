@@ -1,0 +1,14 @@
+import Link from "next/link";
+import { ArrowUpRight, CalendarDays, Camera, Images, Mic2, Plus, QrCode } from "lucide-react";
+import { DashboardShell } from "@/components/dashboard-shell";
+
+export default function DashboardPage() {
+  return <DashboardShell title="Good morning, Alya & Bima." subtitle="Here’s a little look at your wedding memories.">
+    <section className="event-hero-card"><div><p className="eyebrow">YOUR FEATURED EVENT</p><h2>Alya <em>&</em> Bima</h2><p className="event-date"><CalendarDays size={14}/> 14 February 2027 <span>·</span> Jakarta, Indonesia</p><div className="event-status"><i/> Event workspace preview</div></div><div className="event-hero-actions"><Link href="/e/alya-bima" className="button button-light">Preview guest page <ArrowUpRight size={15}/></Link><button className="icon-button" aria-label="QR code"><QrCode/></button></div></section>
+    <div className="section-heading"><div><p className="eyebrow">AT A GLANCE</p><h2>Your memories, so far.</h2></div><Link href="/dashboard/events" className="text-link">View event <span>→</span></Link></div>
+    <div className="stats-grid"><Stat icon={<Camera/>} value="—" label="Photos captured" note="Your event is not live yet"/><Stat icon={<Mic2/>} value="—" label="Voice wishes" note="Voice messages are optional"/><Stat icon={<Images/>} value="Private" label="Memory gallery" note="Only you can access it"/></div>
+    <div className="dashboard-columns"><section className="panel"><div className="panel-heading"><div><p className="eyebrow">QUICK ACCESS</p><h3>Make it yours.</h3></div><Plus size={18}/></div><div className="quick-list"><Quick href="/dashboard/settings" title="Personalise your event" desc="Choose a template, colours and details."/><Quick href="/dashboard/events" title="Manage event details" desc="Date, location and guest experience."/><Quick href="/dashboard/gallery" title="Visit your memory gallery" desc="Your private collection of moments."/></div></section><section className="panel storage-panel"><p className="eyebrow">YOUR EVENT LINK</p><h3>Ready to share?</h3><p className="muted">Your unique guest link and QR code will appear here when your event is published.</p><div className="link-placeholder"><span>evermemory.com/e/alya-bima</span><QrCode size={19}/></div><span className="small-muted">Preview link · Not publicly active</span></section></div>
+  </DashboardShell>;
+}
+function Stat({icon,value,label,note}:{icon:React.ReactNode;value:string;label:string;note:string}) { return <div className="stat-card"><div className="stat-icon">{icon}</div><strong>{value}</strong><span>{label}</span><small>{note}</small></div>; }
+function Quick({href,title,desc}:{href:string;title:string;desc:string}) { return <Link href={href} className="quick-item"><div><strong>{title}</strong><span>{desc}</span></div><ArrowUpRight size={17}/></Link>; }

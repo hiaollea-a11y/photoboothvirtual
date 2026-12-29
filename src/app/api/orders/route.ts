@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readBoundedBody } from "@/lib/http/read-bounded-body";
 
 const validEventDate = z
   .string()
@@ -42,14 +43,6 @@ function getIpHash(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const contentLength = Number(request.headers.get("content-length") || 0);
-    if (contentLength > 16 * 1024) {
-      return NextResponse.json(
-        { error: "Data pesanan terlalu besar." },
-        { status: 413 }
-      );
-    }
-
     const supabase = createAdminClient();
     if (!supabase) {
       return NextResponse.json(
@@ -89,7 +82,20 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = schema.parse(await request.json());
+    const bounded = await readBoundedBody(request, 16 * 1024);
+    if (bounded.tooLarge || !bounded.body) {
+      return NextResponse.json(
+        { error: "Data pesanan terlalu besar." },
+        { status: 413 }
+      );
+    }
+
+    const bodyRequest = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: bounded.body,
+    });
+    const body = schema.parse(await bodyRequest.json());
 
     const { data: pack, error: packageError } = await supabase
       .from("event_packages")

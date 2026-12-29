@@ -1,6 +1,7 @@
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { readBoundedBody } from "@/lib/http/read-bounded-body";
 import { createClient as createSessionClient } from "@/lib/supabase/server";
 import {
   createAdminClient,
@@ -91,7 +92,16 @@ export async function PATCH(request: Request) {
   if ("error" in access) return access.error;
 
   try {
-    const body = updateSchema.parse(await request.json());
+    const bounded = await readBoundedBody(request, 8 * 1024);
+    if (bounded.tooLarge || !bounded.body) {
+      return NextResponse.json({ error: "Invalid order update." }, { status: 413 });
+    }
+    const bodyRequest = new Request(request.url, {
+      method: "PATCH",
+      headers: request.headers,
+      body: bounded.body,
+    });
+    const body = updateSchema.parse(await bodyRequest.json());
     const { orderId, status } = body;
 
     const { data: order, error: orderError } = await access.admin

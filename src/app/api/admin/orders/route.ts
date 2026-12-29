@@ -1,6 +1,7 @@
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { readBoundedBody } from "@/lib/http/read-bounded-body";
 import { createClient as createSessionClient } from "@/lib/supabase/server";
 import {
   createAdminClient,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readBoundedBody } from "@/lib/http/read-bounded-body";
 
 export const runtime = "nodejs";
 
@@ -82,15 +83,6 @@ export async function POST(
       return NextResponse.json(
         { error: "Format request tidak valid." },
         { status: 415 }
-      );
-    }
-
-    const contentLength = Number(request.headers.get("content-length") || 0);
-
-    if (contentLength > MAX_REQUEST_BYTES) {
-      return NextResponse.json(
-        { error: "Ukuran rekaman terlalu besar. Silakan rekam ulang dengan durasi lebih pendek." },
-        { status: 413 }
       );
     }
 
@@ -178,7 +170,20 @@ export async function POST(
       );
     }
 
-    const form = await request.formData();
+    const bounded = await readBoundedBody(request, MAX_REQUEST_BYTES);
+    if (bounded.tooLarge || !bounded.body) {
+      return NextResponse.json(
+        { error: "Ukuran rekaman terlalu besar. Silakan rekam ulang dengan durasi lebih pendek." },
+        { status: 413 }
+      );
+    }
+
+    const formRequest = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: bounded.body,
+    });
+    const form = await formRequest.formData();
     const guestName = String(form.get("guestName") || "").trim().slice(0, 50);
     const consent = form.get("consent") === "true";
     const audio = form.get("audio");

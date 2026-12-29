@@ -57,13 +57,13 @@ async function composePhotoFrame(
   ctx.font = "italic 48px Georgia, serif";
   ctx.fillText(coupleNames.slice(0, 48), 540, 235);
 
-  // True 9:16 portrait frame with three equally sized portrait photos.
-  const photoW = 390;
-  const photoH = 488;
+  // 9:16 portrait frame: three photos stacked vertically, one per row.
+  const photoW = 840;
+  const photoH = 390;
   const photoPositions = [
-    { x: 115, y: 360 },
-    { x: 575, y: 360 },
-    { x: 345, y: 930 },
+    { x: 120, y: 320 },
+    { x: 120, y: 770 },
+    { x: 120, y: 1220 },
   ];
 
   images.forEach((image, index) => {
@@ -92,7 +92,7 @@ async function composePhotoFrame(
     ctx.fillStyle = style.accent;
     ctx.font = "17px Arial, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(`0${index + 1}`, x + photoW / 2, y + photoH + 30);
+    ctx.fillText(`0${index + 1}`, 540, y + photoH + 27);
   });
 
   ctx.fillStyle = style.ink;

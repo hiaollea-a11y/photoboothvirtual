@@ -45,6 +45,45 @@ function getIpHash(request: Request) {
     .digest("hex");
 }
 
+async function readBoundedRequest(request: Request, maxBytes: number): Promise<Request | null> {
+  if (!request.body) return null;
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  const headers = new Headers(request.headers);
+  headers.delete("content-length");
+
+  return new Request(request.url, {
+    method: request.method,
+    headers,
+    body: body as BodyInit,
+  });
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ slug: string }> }
@@ -67,10 +106,15 @@ export async function POST(
       );
     }
 
-    const contentLength = Number(request.headers.get("content-length") || 0);
-    if (contentLength > MAX_REQUEST_BYTES) {
+    const contentLengthHeader = request.headers.get("content-length");
+    const contentLength = contentLengthHeader === null ? null : Number(contentLengthHeader);
+
+    if (
+      (contentLengthHeader !== null && (!Number.isSafeInteger(contentLength) || contentLength! < 0)) ||
+      (contentLength !== null && contentLength > MAX_REQUEST_BYTES)
+    ) {
       return NextResponse.json(
-        { error: "Ukuran upload terlalu besar. Silakan coba foto dengan ukuran lebih kecil." },
+        { error: "Ukuran request terlalu besar atau tidak valid." },
         { status: 413 }
       );
     }
@@ -132,7 +176,15 @@ export async function POST(
       );
     }
 
-    const form = await request.formData();
+    const boundedRequest = await readBoundedRequest(request, MAX_REQUEST_BYTES);
+    if (!boundedRequest) {
+      return NextResponse.json(
+        { error: "Ukuran request terlalu besar atau tidak valid." },
+        { status: 413 }
+      );
+    }
+
+    const form = await boundedRequest.formData();
     const guestName = String(form.get("guestName") || "").trim().slice(0, 50);
     const consent = form.get("consent") === "true";
     const primaryPhoto = form.get("photo");

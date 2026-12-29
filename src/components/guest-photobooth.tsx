@@ -52,11 +52,9 @@ async function composePhotoFrame(
   ctx.textAlign = "center";
   ctx.fillStyle = style.accent;
   ctx.font = "600 22px Arial, sans-serif";
-  ctx.letterSpacing = "7px";
   ctx.fillText(style.title, 900, 135);
   ctx.fillStyle = style.ink;
   ctx.font = "italic 54px Georgia, serif";
-  ctx.letterSpacing = "0px";
   ctx.fillText(coupleNames.slice(0, 48), 900, 210);
 
   const photoY = 285;
@@ -91,11 +89,9 @@ async function composePhotoFrame(
 
   ctx.fillStyle = style.ink;
   ctx.font = "600 19px Arial, sans-serif";
-  ctx.letterSpacing = "4px";
   ctx.fillText(dateLabel.toUpperCase(), 900, 1040);
   ctx.fillStyle = style.accent;
   ctx.font = "16px Arial, sans-serif";
-  ctx.letterSpacing = "5px";
   ctx.fillText("MADE WITH LOVE · EVERMEMORY", 900, 1090);
 
   return canvas.toDataURL("image/jpeg", 0.9);
@@ -543,8 +539,6 @@ export function GuestPhotobooth({
               maxLength={50}
             />
 
-            <p className="frame-result-caption">Tiga momen, satu frame. Template: {event.settings?.frame_template || "classic"}.</p>
-
             <label className="consent-line">
               <input
                 type="checkbox"
@@ -606,6 +600,7 @@ export function GuestPhotobooth({
             <p className="muted">
               {photos.length === 0 ? "Ambil foto pertama." : photos.length === 1 ? "Bagus! Sekarang ambil foto kedua." : "Satu foto lagi untuk melengkapi frame."}
             </p>
+            {message && <p className="guest-feedback">{message}</p> }
 
             <button
               className="text-link"
@@ -633,10 +628,12 @@ export function GuestPhotobooth({
             </h1>
 
             <img
-              className="captured-photo"
+              className="captured-photo framed-result"
               src={photo}
               alt="Your three-photo wedding frame"
             />
+            <p className="frame-result-caption">Tiga momen, satu frame. Siap disimpan ke galeri privat pasangan.</p>
+            {!saved && <button className="text-link frame-retake" onClick={() => { setPhoto(null); setPhotos([]); setMessage(""); startCamera(); }}><RefreshCw size={14}/> Ambil ulang 3 foto</button> }
 
             <label className="consent-line">
               <input

@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
-const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 4.25 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -99,6 +99,39 @@ export async function POST(
       );
     }
 
+    const ipHash = getIpHash(request);
+
+    if (!ipHash) {
+      return NextResponse.json(
+        { error: "Konfigurasi keamanan upload belum lengkap." },
+        { status: 503 }
+      );
+    }
+
+    const { data: allowed, error: limitError } = await admin.rpc(
+      "consume_guest_upload_attempt",
+      {
+        p_event_id: event.id,
+        p_ip_hash: ipHash,
+        p_max_attempts: 20,
+        p_window_seconds: 600,
+      }
+    );
+
+    if (limitError) {
+      return NextResponse.json(
+        { error: "Layanan upload sedang bermasalah. Silakan coba lagi." },
+        { status: 503 }
+      );
+    }
+
+    if (allowed !== true) {
+      return NextResponse.json(
+        { error: "Terlalu banyak percobaan. Silakan tunggu beberapa menit." },
+        { status: 429 }
+      );
+    }
+
     const form = await request.formData();
     const guestName = String(form.get("guestName") || "").trim().slice(0, 50);
     const consent = form.get("consent") === "true";
@@ -139,7 +172,7 @@ export async function POST(
         file.size > MAX_PHOTO_BYTES
       ) {
         return NextResponse.json(
-          { error: "Foto harus JPG, PNG, atau WebP dengan ukuran maksimal 8 MB per foto." },
+          { error: "Foto harus JPG, PNG, atau WebP dengan ukuran maksimal 4 MB per foto." },
           { status: 400 }
         );
       }
@@ -163,39 +196,6 @@ export async function POST(
       }
 
       prepared.push({ file, bytes });
-    }
-
-    const ipHash = getIpHash(request);
-
-    if (!ipHash) {
-      return NextResponse.json(
-        { error: "Konfigurasi keamanan upload belum lengkap." },
-        { status: 503 }
-      );
-    }
-
-    const { data: allowed, error: limitError } = await admin.rpc(
-      "consume_guest_upload_attempt",
-      {
-        p_event_id: event.id,
-        p_ip_hash: ipHash,
-        p_max_attempts: 20,
-        p_window_seconds: 600,
-      }
-    );
-
-    if (limitError) {
-      return NextResponse.json(
-        { error: "Layanan upload sedang bermasalah. Silakan coba lagi." },
-        { status: 503 }
-      );
-    }
-
-    if (allowed !== true) {
-      return NextResponse.json(
-        { error: "Terlalu banyak percobaan. Silakan tunggu beberapa menit." },
-        { status: 429 }
-      );
     }
 
     const { data: guest, error: guestError } = await admin

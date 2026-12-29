@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import "@/app/frame-templates.css";
 import {
   Camera,
   ChevronRight,
@@ -11,6 +12,94 @@ import {
   Square,
   Upload,
 } from "lucide-react";
+
+const FRAME_STYLES = {
+  classic: { background: "#f4eee5", paper: "#fffdf8", ink: "#453a34", accent: "#9b765b", border: "#d7c5b2", title: "THE PHOTOBOOTH EDITION" },
+  editorial: { background: "#f7f4ef", paper: "#fffefa", ink: "#302b2a", accent: "#9a806b", border: "#e3d9ce", title: "A DAY TO REMEMBER" },
+  botanical: { background: "#e9eee6", paper: "#f8faf5", ink: "#34483c", accent: "#718a72", border: "#b9c9b7", title: "GARDEN MEMORIES" },
+  burgundy: { background: "#542d37", paper: "#713d49", ink: "#fff7ef", accent: "#e4c9a7", border: "#b88d7e", title: "FOREVER & ALWAYS" },
+  mono: { background: "#eeeeeb", paper: "#ffffff", ink: "#202020", accent: "#555555", border: "#bdbdb8", title: "THE WEDDING ARCHIVE" },
+} as const;
+
+async function composePhotoFrame(
+  photoSources: string[],
+  coupleNames: string,
+  dateLabel: string,
+  template: keyof typeof FRAME_STYLES
+): Promise<string> {
+  const style = FRAME_STYLES[template] || FRAME_STYLES.classic;
+  const images = await Promise.all(photoSources.map((source) => new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = source;
+  })));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 1800;
+  canvas.height = 1200;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+
+  ctx.fillStyle = style.background;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = style.paper;
+  ctx.fillRect(42, 42, 1716, 1116);
+  ctx.strokeStyle = style.border;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(58, 58, 1684, 1084);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = style.accent;
+  ctx.font = "600 22px Arial, sans-serif";
+  ctx.letterSpacing = "7px";
+  ctx.fillText(style.title, 900, 135);
+  ctx.fillStyle = style.ink;
+  ctx.font = "italic 54px Georgia, serif";
+  ctx.letterSpacing = "0px";
+  ctx.fillText(coupleNames.slice(0, 48), 900, 210);
+
+  const photoY = 285;
+  const photoW = 500;
+  const photoH = 620;
+  const photoXs = [100, 650, 1200];
+  images.forEach((image, index) => {
+    const x = photoXs[index];
+    ctx.fillStyle = style.border;
+    ctx.fillRect(x - 7, photoY - 7, photoW + 14, photoH + 14);
+    const sourceRatio = image.width / image.height;
+    const targetRatio = photoW / photoH;
+    let sx = 0, sy = 0, sw = image.width, sh = image.height;
+    if (sourceRatio > targetRatio) {
+      sw = image.height * targetRatio;
+      sx = (image.width - sw) / 2;
+    } else {
+      sh = image.width / targetRatio;
+      sy = (image.height - sh) / 2;
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, photoY, photoW, photoH);
+    ctx.clip();
+    ctx.drawImage(image, sx, sy, sw, sh, x, photoY, photoW, photoH);
+    ctx.restore();
+    ctx.fillStyle = style.accent;
+    ctx.font = "18px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`0${index + 1}`, x + photoW / 2, photoY + photoH + 38);
+  });
+
+  ctx.fillStyle = style.ink;
+  ctx.font = "600 19px Arial, sans-serif";
+  ctx.letterSpacing = "4px";
+  ctx.fillText(dateLabel.toUpperCase(), 900, 1040);
+  ctx.fillStyle = style.accent;
+  ctx.font = "16px Arial, sans-serif";
+  ctx.letterSpacing = "5px";
+  ctx.fillText("MADE WITH LOVE · EVERMEMORY", 900, 1090);
+
+  return canvas.toDataURL("image/jpeg", 0.9);
+}
 
 type PublicEvent = {
   id: string;
@@ -25,6 +114,7 @@ type PublicEvent = {
     allow_camera?: boolean;
     allow_voice_message?: boolean;
     max_voice_duration_seconds?: number;
+    frame_template?: "classic" | "editorial" | "botanical" | "burgundy" | "mono";
   };
 };
 
@@ -49,6 +139,7 @@ export function GuestPhotobooth({
   const [guest, setGuest] = useState("");
   const [consent, setConsent] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [cameraError, setCameraError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -150,7 +241,7 @@ export function GuestPhotobooth({
     }
   }
 
-  function capture() {
+  async function capture() {
     const video = videoRef.current;
     const canvas = canvasRef.current;
 
@@ -159,20 +250,54 @@ export function GuestPhotobooth({
       return;
     }
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-
+    const width = 900;
+    const height = 1125;
+    canvas.width = width;
+    canvas.height = height;
     const context = canvas.getContext("2d");
     if (!context) return;
 
-    context.translate(canvas.width, 0);
-    context.scale(-1, 1);
-    context.drawImage(video, 0, 0);
+    const sourceRatio = video.videoWidth / video.videoHeight;
+    const targetRatio = width / height;
+    let sx = 0, sy = 0, sw = video.videoWidth, sh = video.videoHeight;
+    if (sourceRatio > targetRatio) {
+      sw = video.videoHeight * targetRatio;
+      sx = (video.videoWidth - sw) / 2;
+    } else {
+      sh = video.videoWidth / targetRatio;
+      sy = (video.videoHeight - sh) / 2;
+    }
 
-    setPhoto(canvas.toDataURL("image/jpeg", 0.9));
+    context.save();
+    context.translate(width, 0);
+    context.scale(-1, 1);
+    context.drawImage(video, sx, sy, sw, sh, 0, 0, width, height);
+    context.restore();
+
+    const captured = canvas.toDataURL("image/jpeg", 0.82);
+    const nextPhotos = [...photos, captured];
+    setPhotos(nextPhotos);
+    setCameraError("");
+
+    if (nextPhotos.length < 3) return;
 
     stopCamera();
-    setStep("result");
+    setMessage("Menyusun tiga foto ke dalam frame…");
+    try {
+      const framed = await composePhotoFrame(
+        nextPhotos,
+        event.couple_names,
+        dateLabel,
+        event.settings?.frame_template || "classic"
+      );
+      setPhoto(framed);
+      setMessage("");
+      setStep("result");
+    } catch {
+      setCameraError("Frame gagal dibuat. Silakan ulangi sesi foto.");
+      setPhotos([]);
+      setStep("name");
+    }
   }
 
   async function savePhoto() {
@@ -418,6 +543,8 @@ export function GuestPhotobooth({
               maxLength={50}
             />
 
+            <p className="frame-result-caption">Tiga momen, satu frame. Template: {event.settings?.frame_template || "classic"}.</p>
+
             <label className="consent-line">
               <input
                 type="checkbox"
@@ -445,7 +572,7 @@ export function GuestPhotobooth({
         {step === "camera" && (
           <section className="guest-camera">
             <p className="eyebrow">
-              A MOMENT WITH {guest.toUpperCase()}
+              A MOMENT WITH {guest.toUpperCase()} · PHOTO {photos.length + 1} OF 3
             </p>
 
             <h1>
@@ -477,7 +604,7 @@ export function GuestPhotobooth({
             </button>
 
             <p className="muted">
-              Tap the button to capture your photo.
+              {photos.length === 0 ? "Ambil foto pertama." : photos.length === 1 ? "Bagus! Sekarang ambil foto kedua." : "Satu foto lagi untuk melengkapi frame."}
             </p>
 
             <button
@@ -485,6 +612,8 @@ export function GuestPhotobooth({
               onClick={() => {
                 stopCamera();
                 setCameraError("");
+                setPhotos([]);
+                setPhoto(null);
                 setStep("name");
               }}
             >
@@ -495,7 +624,7 @@ export function GuestPhotobooth({
 
         {step === "result" && photo && (
           <section className="guest-welcome">
-            <p className="eyebrow">A MOMENT TO KEEP</p>
+            <p className="eyebrow">YOUR THREE-PHOTO MEMORY</p>
 
             <h1>
               Lovely,
@@ -506,7 +635,7 @@ export function GuestPhotobooth({
             <img
               className="captured-photo"
               src={photo}
-              alt="Your captured memory"
+              alt="Your three-photo wedding frame"
             />
 
             <label className="consent-line">

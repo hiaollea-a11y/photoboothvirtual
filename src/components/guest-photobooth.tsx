@@ -278,6 +278,7 @@ export function GuestPhotobooth({
     if (nextPhotos.length < 3) return;
 
     stopCamera();
+    setBusy(true);
     setMessage("Menyusun tiga foto ke dalam frame…");
     try {
       const framed = await composePhotoFrame(
@@ -293,6 +294,8 @@ export function GuestPhotobooth({
       setCameraError("Frame gagal dibuat. Silakan ulangi sesi foto.");
       setPhotos([]);
       setStep("name");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -592,11 +595,13 @@ export function GuestPhotobooth({
             <button
               className="shutter"
               onClick={capture}
+              disabled={busy}
               aria-label="Take photo"
             >
               <Camera size={23} />
             </button>
 
+            <div className="photo-progress" aria-label={`${photos.length} dari 3 foto diambil`}><i className={photos.length > 0 ? "is-done" : ""}/><i className={photos.length > 1 ? "is-done" : ""}/><i className={photos.length > 2 ? "is-done" : ""}/></div>
             <p className="muted">
               {photos.length === 0 ? "Ambil foto pertama." : photos.length === 1 ? "Bagus! Sekarang ambil foto kedua." : "Satu foto lagi untuk melengkapi frame."}
             </p>
@@ -695,6 +700,7 @@ export function GuestPhotobooth({
               className="text-link"
               onClick={() => {
                 setPhoto(null);
+                setPhotos([]);
                 setSaved(false);
                 setMessage("");
                 setCameraError("");

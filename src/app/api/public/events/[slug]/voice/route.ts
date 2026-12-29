@@ -11,7 +11,7 @@ const ALLOWED = new Set([
   "audio/mpeg",
 ]);
 
-const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 4.25 * 1024 * 1024;
 
 function getIpHash(request: Request) {
@@ -145,54 +145,6 @@ export async function POST(
       );
     }
 
-    const form = await request.formData();
-    const guestName = String(form.get("guestName") || "").trim().slice(0, 50);
-    const consent = form.get("consent") === "true";
-    const audio = form.get("audio");
-    const duration = Number(form.get("duration") || 0);
-
-    if (!guestName || !consent || !(audio instanceof File)) {
-      return NextResponse.json(
-        { error: "Nama, persetujuan, dan rekaman wajib diisi." },
-        { status: 400 }
-      );
-    }
-
-    if (
-      !ALLOWED.has(audio.type) ||
-      audio.size < 1 ||
-      audio.size > MAX_AUDIO_BYTES ||
-      !Number.isFinite(duration) ||
-      duration < 1 ||
-      duration > 60
-    ) {
-      return NextResponse.json(
-        { error: "Rekaman harus berdurasi maksimal 60 detik dan berformat audio yang didukung." },
-        { status: 400 }
-      );
-    }
-
-    const maxDuration = Math.max(
-      10,
-      Math.min(60, Number(settings.max_voice_duration_seconds || 60))
-    );
-
-    if (duration > maxDuration) {
-      return NextResponse.json(
-        { error: `Durasi rekaman maksimal ${maxDuration} detik.` },
-        { status: 400 }
-      );
-    }
-
-    const audioBytes = new Uint8Array(await audio.arrayBuffer());
-
-    if (!hasValidAudioSignature(audioBytes, audio.type)) {
-      return NextResponse.json(
-        { error: "Isi file bukan rekaman audio yang valid." },
-        { status: 400 }
-      );
-    }
-
     const ipHash = getIpHash(request);
 
     if (!ipHash) {
@@ -223,6 +175,54 @@ export async function POST(
       return NextResponse.json(
         { error: "Terlalu banyak percobaan. Silakan tunggu beberapa menit." },
         { status: 429 }
+      );
+    }
+
+    const form = await request.formData();
+    const guestName = String(form.get("guestName") || "").trim().slice(0, 50);
+    const consent = form.get("consent") === "true";
+    const audio = form.get("audio");
+    const duration = Number(form.get("duration") || 0);
+
+    if (!guestName || !consent || !(audio instanceof File)) {
+      return NextResponse.json(
+        { error: "Nama, persetujuan, dan rekaman wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      !ALLOWED.has(audio.type) ||
+      audio.size < 1 ||
+      audio.size > MAX_AUDIO_BYTES ||
+      !Number.isFinite(duration) ||
+      duration < 1 ||
+      duration > 60
+    ) {
+      return NextResponse.json(
+        { error: "Rekaman harus berdurasi maksimal 60 detik, berukuran maksimal 4 MB, dan berformat audio yang didukung." },
+        { status: 400 }
+      );
+    }
+
+    const maxDuration = Math.max(
+      10,
+      Math.min(60, Number(settings.max_voice_duration_seconds || 60))
+    );
+
+    if (duration > maxDuration) {
+      return NextResponse.json(
+        { error: `Durasi rekaman maksimal ${maxDuration} detik.` },
+        { status: 400 }
+      );
+    }
+
+    const audioBytes = new Uint8Array(await audio.arrayBuffer());
+
+    if (!hasValidAudioSignature(audioBytes, audio.type)) {
+      return NextResponse.json(
+        { error: "Isi file bukan rekaman audio yang valid." },
+        { status: 400 }
       );
     }
 

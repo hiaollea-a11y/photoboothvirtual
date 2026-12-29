@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { readBoundedBody } from "@/lib/http/read-bounded-body";
 
 const schema = z.object({
   couple_names: z.string().trim().min(2).max(100),
@@ -22,7 +23,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!user) return NextResponse.json({ error: "Silakan login kembali." }, { status: 401 });
   try {
     const { id } = await params;
-    const body = schema.parse(await request.json());
+    const bounded = await readBoundedBody(request, 32 * 1024);
+    if (bounded.tooLarge || !bounded.body) {
+      return NextResponse.json({ error: "Permintaan terlalu besar." }, { status: 413 });
+    }
+    const bodyRequest = new Request(request.url, {
+      method: "PATCH",
+      headers: request.headers,
+      body: bounded.body,
+    });
+    const body = schema.parse(await bodyRequest.json());
     const { data: event } = await supabase
       .from("events")
       .select("id,organization_id")

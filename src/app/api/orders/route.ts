@@ -163,6 +163,13 @@ export async function POST(request: Request) {
       total: order.total_price_idr,
     });
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { error: "Please send valid JSON." },
+        { status: 400 }
+      );
+    }
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { error: "Please check the order details." },

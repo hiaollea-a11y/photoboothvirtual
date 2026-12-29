@@ -23,9 +23,35 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   try {
     const { id } = await params;
     const body = schema.parse(await request.json());
-    const { data: membership } = await supabase.from("memberships").select("organization_id").eq("user_id", user.id).in("role", ["owner", "admin"]).limit(1).maybeSingle();
-    if (!membership) return NextResponse.json({ error: "Workspace tidak ditemukan." }, { status: 403 });
-    const { data, error } = await supabase.from("events").update({ ...body, updated_at: new Date().toISOString() }).eq("id", id).eq("organization_id", membership.organization_id).select("id").single();
+    const { data: event } = await supabase
+      .from("events")
+      .select("id,organization_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!event) {
+      return NextResponse.json({ error: "Event tidak ditemukan." }, { status: 404 });
+    }
+
+    const { data: membership } = await supabase
+      .from("memberships")
+      .select("organization_id")
+      .eq("user_id", user.id)
+      .eq("organization_id", event.organization_id)
+      .in("role", ["owner", "admin"])
+      .maybeSingle();
+
+    if (!membership) {
+      return NextResponse.json({ error: "Akses workspace ditolak." }, { status: 403 });
+    }
+
+    const { data, error } = await supabase
+      .from("events")
+      .update({ ...body, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("organization_id", event.organization_id)
+      .select("id")
+      .single();
     if (error || !data) return NextResponse.json({ error: "Perubahan event gagal disimpan." }, { status: 400 });
     return NextResponse.json({ success: true });
   } catch (error) {

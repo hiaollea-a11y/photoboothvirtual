@@ -1,7 +1,7 @@
 export async function readBoundedBody(
   request: Request,
   maxBytes: number
-): Promise<{ body: Buffer | null; tooLarge: boolean }> {
+): Promise<{ body: Uint8Array<ArrayBuffer> | null; tooLarge: boolean }> {
   const contentLength = request.headers.get("content-length");
   if (contentLength) {
     const declaredLength = Number(contentLength);
@@ -10,10 +10,12 @@ export async function readBoundedBody(
     }
   }
 
-  if (!request.body) return { body: Buffer.alloc(0), tooLarge: false };
+  if (!request.body) {
+    return { body: new Uint8Array(0), tooLarge: false };
+  }
 
   const reader = request.body.getReader();
-  const chunks: Buffer[] = [];
+  const chunks: Uint8Array[] = [];
   let totalBytes = 0;
 
   try {
@@ -27,11 +29,20 @@ export async function readBoundedBody(
         return { body: null, tooLarge: true };
       }
 
-      chunks.push(Buffer.from(value));
+      chunks.push(value);
     }
   } finally {
     reader.releaseLock();
   }
 
-  return { body: Buffer.concat(chunks, totalBytes), tooLarge: false };
+  // Allocate an owned ArrayBuffer so the result is a valid Fetch BodyInit
+  // under TypeScript's newer typed-array definitions.
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return { body, tooLarge: false };
 }

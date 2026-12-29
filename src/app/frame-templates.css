@@ -29,3 +29,5 @@
  .frame-template-preview{width:105px;height:82px}
  .framed-result{width:calc(100% + 12px);margin-left:-6px}
 }
+
+.photo-progress{display:flex;justify-content:center;gap:8px;margin:13px 0 4px}.photo-progress i{display:block;width:24px;height:4px;border-radius:5px;background:#ded7cf}.photo-progress i.is-done{background:var(--burgundy)}.shutter:disabled{opacity:.5;cursor:wait}

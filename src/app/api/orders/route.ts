@@ -3,18 +3,26 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const validEventDate = z
+  .string()
+  .regex(/^\\d{4}-\\d{2}-\\d{2}$/)
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  });
+
 const schema = z.object({
   packageKey: z.enum(["bronze", "silver", "gold"]),
   coupleNames: z.string().trim().min(2).max(100),
-  eventDate: z.string().optional().nullable(),
+  eventDate: validEventDate.optional().nullable(),
   customerEmail: z.string().trim().email().max(254),
   addOns: z.object({
     custom_frame: z.number().int().min(0).max(10),
     extra_qr_100: z.number().int().min(0).max(10),
     qr_x_banner: z.number().int().min(0).max(10),
-  }),
+  }).strict(),
   website: z.string().max(0).optional(),
-});
+}).strict();
 
 function getIpHash(request: Request) {
   const ip =
@@ -114,6 +122,15 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Could not load add-ons." },
         { status: 500 }
+      );
+    }
+
+    // Never silently omit a selected add-on: it may have been deactivated
+    // or removed since the customer loaded the order form.
+    if ((addOnRows || []).length !== keys.length) {
+      return NextResponse.json(
+        { error: "One or more selected add-ons are unavailable. Please refresh and try again." },
+        { status: 400 }
       );
     }
 

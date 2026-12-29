@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readBoundedBody } from "@/lib/http/read-bounded-body";
 
 export const runtime = "nodejs";
 
@@ -67,14 +68,6 @@ export async function POST(
       );
     }
 
-    const contentLength = Number(request.headers.get("content-length") || 0);
-    if (contentLength > MAX_REQUEST_BYTES) {
-      return NextResponse.json(
-        { error: "Ukuran upload terlalu besar. Silakan coba foto dengan ukuran lebih kecil." },
-        { status: 413 }
-      );
-    }
-
     const { slug } = await params;
 
     const { data: event, error: eventError } = await admin
@@ -132,7 +125,20 @@ export async function POST(
       );
     }
 
-    const form = await request.formData();
+    const bounded = await readBoundedBody(request, MAX_REQUEST_BYTES);
+    if (bounded.tooLarge || !bounded.body) {
+      return NextResponse.json(
+        { error: "Ukuran upload terlalu besar. Silakan coba foto dengan ukuran lebih kecil." },
+        { status: 413 }
+      );
+    }
+
+    const formRequest = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: bounded.body,
+    });
+    const form = await formRequest.formData();
     const guestName = String(form.get("guestName") || "").trim().slice(0, 50);
     const consent = form.get("consent") === "true";
     const primaryPhoto = form.get("photo");

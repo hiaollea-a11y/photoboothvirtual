@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -15,45 +16,163 @@ const schema = z.object({
   website: z.string().max(0).optional(),
 });
 
+function getIpHash(request: Request) {
+  const ip =
+    request.headers.get("x-real-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim();
+
+  const salt =
+    process.env.UPLOAD_RATE_LIMIT_SALT ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!ip || !salt) return null;
+
+  return createHash("sha256")
+    .update(`${salt}:order:${ip}`)
+    .digest("hex");
+}
+
 export async function POST(request: Request) {
   try {
-    const body = schema.parse(await request.json());
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 16 * 1024) {
+      return NextResponse.json(
+        { error: "Data pesanan terlalu besar." },
+        { status: 413 }
+      );
+    }
+
     const supabase = createAdminClient();
-    if (!supabase) return NextResponse.json({ error: "Order service is not configured." }, { status: 503 });
+    if (!supabase) {
+      return NextResponse.json(
+        { error: "Order service is not configured." },
+        { status: 503 }
+      );
+    }
+
+    const ipHash = getIpHash(request);
+    if (!ipHash) {
+      return NextResponse.json(
+        { error: "Konfigurasi keamanan pesanan belum lengkap." },
+        { status: 503 }
+      );
+    }
+
+    const { data: allowed, error: limitError } = await supabase.rpc(
+      "consume_order_creation_attempt",
+      {
+        p_ip_hash: ipHash,
+        p_max_attempts: 5,
+        p_window_seconds: 600,
+      }
+    );
+
+    if (limitError) {
+      return NextResponse.json(
+        { error: "Layanan pesanan sedang bermasalah. Silakan coba lagi." },
+        { status: 503 }
+      );
+    }
+
+    if (allowed !== true) {
+      return NextResponse.json(
+        { error: "Terlalu banyak percobaan membuat pesanan. Silakan tunggu 10 menit." },
+        { status: 429, headers: { "Retry-After": "600" } }
+      );
+    }
+
+    const body = schema.parse(await request.json());
 
     const { data: pack, error: packageError } = await supabase
-      .from("event_packages").select("package_key,name,price_idr")
-      .eq("package_key", body.packageKey).eq("is_active", true).single();
-    if (packageError || !pack) return NextResponse.json({ error: "Selected package is unavailable." }, { status: 400 });
+      .from("event_packages")
+      .select("package_key,name,price_idr")
+      .eq("package_key", body.packageKey)
+      .eq("is_active", true)
+      .single();
+
+    if (packageError || !pack) {
+      return NextResponse.json(
+        { error: "Selected package is unavailable." },
+        { status: 400 }
+      );
+    }
 
     const addonSelection: Record<string, number> = body.addOns;
-    const keys = Object.keys(addonSelection).filter(key => addonSelection[key] > 0);
+    const keys = Object.keys(addonSelection).filter(
+      (key) => addonSelection[key] > 0
+    );
+
     const { data: addOnRows, error: addOnError } = keys.length
-      ? await supabase.from("event_addons").select("addon_key,name,price_idr,unit_label").in("addon_key", keys).eq("is_active", true)
+      ? await supabase
+          .from("event_addons")
+          .select("addon_key,name,price_idr,unit_label")
+          .in("addon_key", keys)
+          .eq("is_active", true)
       : { data: [], error: null };
-    if (addOnError) return NextResponse.json({ error: "Could not load add-ons." }, { status: 500 });
 
-    const addonItems = (addOnRows || []).map(item => {
+    if (addOnError) {
+      return NextResponse.json(
+        { error: "Could not load add-ons." },
+        { status: 500 }
+      );
+    }
+
+    const addonItems = (addOnRows || []).map((item) => {
       const quantity = addonSelection[item.addon_key] || 0;
-      return { addon_key: item.addon_key, name: item.name, quantity, unit_label: item.unit_label, unit_price_idr: item.price_idr, line_total_idr: item.price_idr * quantity };
+      return {
+        addon_key: item.addon_key,
+        name: item.name,
+        quantity,
+        unit_label: item.unit_label,
+        unit_price_idr: item.price_idr,
+        line_total_idr: item.price_idr * quantity,
+      };
     });
-    const addonTotal = addonItems.reduce((sum, item) => sum + item.line_total_idr, 0);
-    const { data: order, error } = await supabase.from("event_orders").insert({
-      couple_names: body.coupleNames,
-      customer_email: body.customerEmail,
-      event_date: body.eventDate || null,
-      package_key: pack.package_key,
-      package_price_idr: pack.price_idr,
-      addon_items: addonItems,
-      addon_total_idr: addonTotal,
-      total_price_idr: pack.price_idr + addonTotal,
-      status: "pending_whatsapp",
-    }).select("id,order_number,total_price_idr").single();
 
-    if (error || !order) return NextResponse.json({ error: "Could not save your order. Please contact us on WhatsApp." }, { status: 500 });
-    return NextResponse.json({ orderId: order.id, orderNumber: order.order_number, total: order.total_price_idr });
+    const addonTotal = addonItems.reduce(
+      (sum, item) => sum + item.line_total_idr,
+      0
+    );
+
+    const { data: order, error } = await supabase
+      .from("event_orders")
+      .insert({
+        couple_names: body.coupleNames,
+        customer_email: body.customerEmail,
+        event_date: body.eventDate || null,
+        package_key: pack.package_key,
+        package_price_idr: pack.price_idr,
+        addon_items: addonItems,
+        addon_total_idr: addonTotal,
+        total_price_idr: pack.price_idr + addonTotal,
+        status: "pending_whatsapp",
+      })
+      .select("id,order_number,total_price_idr")
+      .single();
+
+    if (error || !order) {
+      return NextResponse.json(
+        { error: "Could not save your order. Please contact us on WhatsApp." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      orderId: order.id,
+      orderNumber: order.order_number,
+      total: order.total_price_idr,
+    });
   } catch (error) {
-    if (error instanceof z.ZodError) return NextResponse.json({ error: "Please check the order details." }, { status: 400 });
-    return NextResponse.json({ error: "Unexpected order error." }, { status: 500 });
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: "Please check the order details." },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: "Unexpected order error." },
+      { status: 500 }
+    );
   }
 }

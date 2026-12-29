@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, CalendarDays, Images, Palette, Settings, HelpCircle } from "lucide-react";
+import { LayoutDashboard, CalendarDays, Images, Palette, Settings, HelpCircle, ClipboardList } from "lucide-react";
 import { Brand } from "./brand";
 import { signOutAction } from "@/app/auth-actions";
 
@@ -10,7 +10,8 @@ const links = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/events", label: "My events", icon: CalendarDays },
   { href: "/dashboard/gallery", label: "Memories", icon: Images },
-  { href: "/dashboard/settings", label: "Branding", icon: Palette }
+  { href: "/dashboard/settings", label: "Branding", icon: Palette },
+  { href: "/dashboard/admin/orders", label: "Order management", icon: ClipboardList }
 ];
 
 export function Sidebar() {

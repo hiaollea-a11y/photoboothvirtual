@@ -1,0 +1,34 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+
+const schema = z.object({
+  couple_names: z.string().trim().min(2).max(100),
+  event_date: z.string().nullable(),
+  welcome_title: z.string().trim().max(100).nullable(),
+  welcome_message: z.string().trim().max(500).nullable(),
+  settings: z.object({
+    allow_camera: z.boolean(), allow_voice_message: z.boolean(), allow_guest_download: z.boolean(),
+    max_photos_per_submission: z.number().int().min(1).max(5), max_voice_duration_seconds: z.number().int().min(10).max(60),
+    gallery_visibility: z.literal("private"),
+  }),
+});
+
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const supabase = await createClient();
+  if (!supabase) return NextResponse.json({ error: "Supabase belum dikonfigurasi." }, { status: 503 });
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Silakan login kembali." }, { status: 401 });
+  try {
+    const { id } = await params;
+    const body = schema.parse(await request.json());
+    const { data: membership } = await supabase.from("memberships").select("organization_id").eq("user_id", user.id).in("role", ["owner", "admin"]).limit(1).maybeSingle();
+    if (!membership) return NextResponse.json({ error: "Workspace tidak ditemukan." }, { status: 403 });
+    const { data, error } = await supabase.from("events").update({ ...body, updated_at: new Date().toISOString() }).eq("id", id).eq("organization_id", membership.organization_id).select("id").single();
+    if (error || !data) return NextResponse.json({ error: "Perubahan event gagal disimpan." }, { status: 400 });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    if (error instanceof z.ZodError) return NextResponse.json({ error: "Periksa kembali data pengaturan." }, { status: 400 });
+    return NextResponse.json({ error: "Permintaan tidak valid." }, { status: 400 });
+  }
+}

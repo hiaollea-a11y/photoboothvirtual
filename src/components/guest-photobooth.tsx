@@ -36,35 +36,41 @@ async function composePhotoFrame(
   })));
 
   const canvas = document.createElement("canvas");
-  canvas.width = 1800;
-  canvas.height = 1200;
+  canvas.width = 1200;
+  canvas.height = 1800;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
 
   ctx.fillStyle = style.background;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = style.paper;
-  ctx.fillRect(42, 42, 1716, 1116);
+  ctx.fillRect(42, 42, 1116, 1716);
   ctx.strokeStyle = style.border;
   ctx.lineWidth = 3;
-  ctx.strokeRect(58, 58, 1684, 1084);
+  ctx.strokeRect(58, 58, 1084, 1684);
 
   ctx.textAlign = "center";
   ctx.fillStyle = style.accent;
   ctx.font = "600 22px Arial, sans-serif";
-  ctx.fillText(style.title, 900, 135);
+  ctx.fillText(style.title, 600, 155);
   ctx.fillStyle = style.ink;
-  ctx.font = "italic 54px Georgia, serif";
-  ctx.fillText(coupleNames.slice(0, 48), 900, 210);
+  ctx.font = "italic 48px Georgia, serif";
+  ctx.fillText(coupleNames.slice(0, 48), 600, 245);
 
-  const photoY = 285;
-  const photoW = 500;
-  const photoH = 620;
-  const photoXs = [100, 650, 1200];
+  // Portrait collage: two photos above and one centered below.
+  const photoW = 440;
+  const photoH = 550;
+  const photoPositions = [
+    { x: 130, y: 350 },
+    { x: 630, y: 350 },
+    { x: 380, y: 990 },
+  ];
+
   images.forEach((image, index) => {
-    const x = photoXs[index];
+    const { x, y } = photoPositions[index];
     ctx.fillStyle = style.border;
-    ctx.fillRect(x - 7, photoY - 7, photoW + 14, photoH + 14);
+    ctx.fillRect(x - 7, y - 7, photoW + 14, photoH + 14);
+
     const sourceRatio = image.width / image.height;
     const targetRatio = photoW / photoH;
     let sx = 0, sy = 0, sw = image.width, sh = image.height;
@@ -75,24 +81,26 @@ async function composePhotoFrame(
       sh = image.width / targetRatio;
       sy = (image.height - sh) / 2;
     }
+
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x, photoY, photoW, photoH);
+    ctx.rect(x, y, photoW, photoH);
     ctx.clip();
-    ctx.drawImage(image, sx, sy, sw, sh, x, photoY, photoW, photoH);
+    ctx.drawImage(image, sx, sy, sw, sh, x, y, photoW, photoH);
     ctx.restore();
+
     ctx.fillStyle = style.accent;
     ctx.font = "18px Arial, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(`0${index + 1}`, x + photoW / 2, photoY + photoH + 38);
+    ctx.fillText(`0${index + 1}`, x + photoW / 2, y + photoH + 32);
   });
 
   ctx.fillStyle = style.ink;
   ctx.font = "600 19px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(), 900, 1040);
+  ctx.fillText(dateLabel.toUpperCase(), 600, 1660);
   ctx.fillStyle = style.accent;
   ctx.font = "16px Arial, sans-serif";
-  ctx.fillText("MADE WITH LOVE · EVERMEMORY", 900, 1090);
+  ctx.fillText("MADE WITH LOVE · EVERMEMORY", 600, 1705);
 
   return canvas.toDataURL("image/jpeg", 0.9);
 }

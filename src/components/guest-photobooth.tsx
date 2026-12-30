@@ -110,7 +110,7 @@ async function composePhotoFrame(
     for(let y=y0;y<y1;y++) for(let x=727;x<780;x++) {
       const i=(y*width+x)*4, r=data[i], g=data[i+1], b=data[i+2];
       const max=Math.max(r,g,b), min=Math.min(r,g,b), saturation=max-min;
-      if ((saturation < 38 && max > 205) || max < 70) data[i+3]=255;
+      if ((saturation < 25 && max > 205) || max < 70) data[i+3]=255;
     }
   }
   if (layoutId === "A") {
@@ -146,7 +146,7 @@ async function composePhotoFrame(
   // The blank burgundy strip above the footer is repeated to cover only the
   // central typography area while keeping the original corner florals intact.
   for (let y = 1460; y < 1810; y += 20) {
-    ctx.drawImage(overlay, 330, 1440, 420, 20, 330, y, 420, 20);
+    ctx.drawImage(overlay, 360, 1440, 360, 20, 360, y, 360, 20);
   }
 
   const names = coupleNames.trim().slice(0,48) || "Bride & Groom";
@@ -157,10 +157,10 @@ async function composePhotoFrame(
   ctx.shadowColor = "rgba(30, 8, 12, .18)";
   ctx.shadowBlur = 1;
   ctx.font = '500 64px Georgia, "Times New Roman", serif';
-  ctx.fillText(names, 540, 1600, 400);
+  ctx.fillText(names, 540, 1600, 340);
   ctx.shadowBlur = 0;
   ctx.font = "500 27px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(), 540, 1690, 400);
+  ctx.fillText(dateLabel.toUpperCase(), 540, 1690, 340);
   ctx.restore();
   return canvas.toDataURL("image/jpeg",0.94);
 }

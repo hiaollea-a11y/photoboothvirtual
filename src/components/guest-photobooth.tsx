@@ -142,7 +142,7 @@ async function composePhotoFrame(
   };
 
   if (layoutId === "A") {
-    drawWeddingText(130, 1540, 1590, 1640, 1);
+    drawWeddingText(130, 1540, 1590, 1640, 1.4);
     ctx.strokeStyle = style.accent;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -154,7 +154,7 @@ async function composePhotoFrame(
   } else if (layoutId === "K") {
     // Two-photo layout: keep the couple names in the dedicated footer below both portrait slots.
     ctx.fillStyle = style.accent;
-    ctx.font = `600 ${fitFont(titleText, "Arial, sans-serif", 29, 16)}px Arial, sans-serif`;
+    ctx.font = `600 ${fitFont(titleText, "Arial, sans-serif", 40, 22)}px Arial, sans-serif`;
     ctx.letterSpacing = "1.5px";
     ctx.fillText(titleText, canvas.width / 2, 205, textMaxWidth);
     ctx.letterSpacing = "0px";
@@ -167,18 +167,18 @@ async function composePhotoFrame(
     ctx.lineTo(870, 1120);
     ctx.stroke();
     ctx.fillStyle = style.accent;
-    ctx.font = `600 ${fitFont(dateText, "Arial, sans-serif", 20, 12)}px Arial, sans-serif`;
+    ctx.font = `600 ${fitFont(dateText, "Arial, sans-serif", 27, 15)}px Arial, sans-serif`;
     ctx.fillText(dateText, canvas.width / 2, 1190, textMaxWidth);
     ctx.fillStyle = style.ink;
-    ctx.font = `italic ${fitFont(namesText, "Georgia, serif", 42, 20)}px Georgia, serif`;
+    ctx.font = `italic ${fitFont(namesText, "Georgia, serif", 58, 26)}px Georgia, serif`;
     ctx.fillText(namesText, canvas.width / 2, 1260, textMaxWidth);
     ctx.fillStyle = style.accent;
-    ctx.font = ` ${fitFont(footerText, "Arial, sans-serif", 14, 9)}px Arial, sans-serif`;
+    ctx.font = `${fitFont(footerText, "Arial, sans-serif", 18, 10)}px Arial, sans-serif`;
     ctx.fillText(footerText, canvas.width / 2, 1310, textMaxWidth);
     drawFlourish(330, 1120, 0.55, 0.55);
     drawFlourish(870, 1120, -0.55, 0.55);
   } else {
-    drawWeddingText(180, 1450, 1510, 1580, 1.7);
+    drawWeddingText(180, 1450, 1510, 1580, 2.1);
     ctx.strokeStyle = style.accent;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -683,6 +683,7 @@ export function GuestPhotobooth({
             <p className="eyebrow">MAKE YOUR MEMORY</p>
             <h1>Choose your <em>layout.</em></h1>
             <p>Pilih bentuk cetakan dan susunan foto favoritmu.</p>
+            <p className="layout-swipe-hint">Geser untuk melihat pilihan layout <span aria-hidden="true">→</span></p>
             <div className="guest-layout-gallery">
               {(Object.entries(PHOTO_LAYOUTS) as [string, LayoutDefinition][]).map(([id, layout]) => (
                 <button type="button" key={id} className={`guest-layout-option ${layoutId === id ? "is-selected" : ""}`} onClick={() => setLayoutId(id)} aria-pressed={layoutId === id}>

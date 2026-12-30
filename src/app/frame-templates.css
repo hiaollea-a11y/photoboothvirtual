@@ -133,3 +133,13 @@
  .guest-layout-gallery .guest-layout-option{padding:8px 5px}
 }
 @media(min-width:700px){.guest-layout-gallery{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* Reference-correct layout gallery: two strip copies for A and portrait/landscape formats. */
+.layout-thumb-strip .layout-thumb-paper{width:34%;height:100%;aspect-ratio:1/3}
+.layout-thumb-strip .layout-thumb-paper i{border-width:1px}
+.layout-thumb-portrait .layout-thumb-paper{height:100%;width:auto;max-width:76%;aspect-ratio:2/3}
+.layout-thumb-landscape .layout-thumb-paper{width:100%;height:auto;max-height:100%;aspect-ratio:3/2}
+.guest-layout-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+.guest-layout-gallery .guest-layout-option{min-height:168px}
+@media(min-width:700px){.guest-layout-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}

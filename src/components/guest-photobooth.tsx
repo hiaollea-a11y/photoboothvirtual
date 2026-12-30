@@ -152,17 +152,31 @@ async function composePhotoFrame(
     ctx.lineTo(410, 1680);
     ctx.stroke();
   } else if (layoutId === "K") {
-    drawWeddingText(205, 270, 315, 355, 1.45);
+    // Two-photo layout: keep the couple names in the dedicated footer below both portrait slots.
+    ctx.fillStyle = style.accent;
+    ctx.font = `600 ${fitFont(titleText, "Arial, sans-serif", 29, 16)}px Arial, sans-serif`;
+    ctx.letterSpacing = "1.5px";
+    ctx.fillText(titleText, canvas.width / 2, 205, textMaxWidth);
+    ctx.letterSpacing = "0px";
     ctx.strokeStyle = style.accent;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(330, 385);
-    ctx.lineTo(870, 385);
-    ctx.moveTo(330, 1190);
-    ctx.lineTo(870, 1190);
+    ctx.moveTo(330, 270);
+    ctx.lineTo(870, 270);
+    ctx.moveTo(330, 1120);
+    ctx.lineTo(870, 1120);
     ctx.stroke();
-    drawFlourish(330, 385, 0.55, 0.55);
-    drawFlourish(870, 385, -0.55, 0.55);
+    ctx.fillStyle = style.accent;
+    ctx.font = `600 ${fitFont(dateText, "Arial, sans-serif", 20, 12)}px Arial, sans-serif`;
+    ctx.fillText(dateText, canvas.width / 2, 1190, textMaxWidth);
+    ctx.fillStyle = style.ink;
+    ctx.font = `italic ${fitFont(namesText, "Georgia, serif", 42, 20)}px Georgia, serif`;
+    ctx.fillText(namesText, canvas.width / 2, 1260, textMaxWidth);
+    ctx.fillStyle = style.accent;
+    ctx.font = ` ${fitFont(footerText, "Arial, sans-serif", 14, 9)}px Arial, sans-serif`;
+    ctx.fillText(footerText, canvas.width / 2, 1310, textMaxWidth);
+    drawFlourish(330, 1120, 0.55, 0.55);
+    drawFlourish(870, 1120, -0.55, 0.55);
   } else {
     drawWeddingText(180, 1450, 1510, 1580, 1.7);
     ctx.strokeStyle = style.accent;

@@ -113,6 +113,19 @@ async function composePhotoFrame(
   }
   overlayCtx.putImageData(imageData,0,0);
 
+  const drawCover = (image: HTMLImageElement, x:number,y:number,w:number,h:number) => {
+    const ratio = image.width / image.height;
+    const target = w / h;
+    let sx=0, sy=0, sw=image.width, sh=image.height;
+    if (ratio > target) { sw=image.height*target; sx=(image.width-sw)/2; }
+    else { sh=image.width/target; sy=(image.height-sh)/2; }
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+    ctx.filter = photoFilter === "mono" ? "grayscale(1)" : photoFilter === "warm" ? "sepia(.22) saturate(1.12) contrast(1.03)" : "none";
+    ctx.drawImage(image,sx,sy,sw,sh,x,y,w,h);
+    ctx.restore();
+  };
+
   // Cream backing is visible in the narrow gutters between the three rows.
   ctx.fillStyle = "#f7f0e7";
   ctx.fillRect(299,412,428,987);

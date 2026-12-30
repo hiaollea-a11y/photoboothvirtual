@@ -127,15 +127,25 @@ async function composePhotoFrame(
   }
   ctx.putImageData(imageData,0,0);
 
-  // Dynamic event text sits in the original footer text area.
+  // Replace the printed sample couple title/date with event-specific text.
+  // The blank burgundy strip above the footer is repeated to cover only the
+  // central typography area while keeping the original corner florals intact.
+  for (let y = 1460; y < 1810; y += 48) {
+    ctx.drawImage(frame, 245, 1400, 590, 48, 245, y, 590, 48);
+  }
+
   const names = coupleNames.trim().slice(0,48) || "Bride & Groom";
   ctx.save();
-  ctx.textAlign="center";
-  ctx.fillStyle="#f7eee5";
-  ctx.font='500 34px Georgia, "Times New Roman", serif';
-  ctx.fillText(names,540,1435,780);
-  ctx.font="500 24px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(),540,1510,760);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#f7eee5";
+  ctx.shadowColor = "rgba(30, 8, 12, .18)";
+  ctx.shadowBlur = 1;
+  ctx.font = '500 64px Georgia, "Times New Roman", serif';
+  ctx.fillText(names, 540, 1600, 570);
+  ctx.shadowBlur = 0;
+  ctx.font = "500 27px Arial, sans-serif";
+  ctx.fillText(dateLabel.toUpperCase(), 540, 1690, 560);
   ctx.restore();
   return canvas.toDataURL("image/jpeg",0.94);
 }

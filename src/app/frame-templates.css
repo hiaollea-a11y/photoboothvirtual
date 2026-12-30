@@ -87,3 +87,7 @@
 @keyframes memory-rise{0%,20%{transform:translateY(20px);opacity:.75}65%,100%{transform:translateY(-16px);opacity:1}}
 .frame-download{width:100%;margin:5px 0 12px}
 @media(prefers-reduced-motion:reduce){.envelope-card,.envelope-flap{animation:none}}
+
+.guest-layout-preview.layout-count-1 i{width:62%;max-width:126px}
+.guest-layout-preview.layout-count-2 i{width:54%;max-width:112px}
+.guest-layout-preview.layout-count-3 i{width:46%;max-width:98px}

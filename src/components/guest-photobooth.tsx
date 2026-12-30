@@ -90,6 +90,10 @@ async function composePhotoFrame(
   };
   const slots = slotsByLayout[layoutId] || slotsByLayout.K;
 
+  // Cream backing remains visible in the gutters of the three-photo layout.
+  ctx.fillStyle = "#f7f0e7";
+  ctx.fillRect(299, 412, 428, 987);
+
   // Place the guest photos first; the supplied Canva artwork is the top layer.
   const drawCover = (image: HTMLImageElement, x:number,y:number,w:number,h:number) => {
     const ratio = image.width / image.height;
@@ -108,8 +112,8 @@ async function composePhotoFrame(
     if (source) drawCover(source,slot.x,slot.y,slot.w,slot.h);
   });
 
-  // Remove only the blue/green placeholder artwork inside the two original
-  // photo windows, keeping the cream mat, lace, captions and botanical details.
+  // Clear the two stock photo windows completely. This removes the sample
+  // sky, cloud and hills while leaving the original ivory mat and lace intact.
   ctx.drawImage(frame,0,0,width,height);
   const imageData = ctx.getImageData(0,0,width,height);
   const data = imageData.data;
@@ -118,10 +122,7 @@ async function composePhotoFrame(
     const x0=Math.max(0,Math.floor(region.x)), x1=Math.min(width,Math.ceil(region.x+region.w));
     const y0=Math.max(0,Math.floor(region.y)), y1=Math.min(height,Math.ceil(region.y+region.h));
     for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++) {
-      const i=(y*width+x)*4, r=data[i], g=data[i+1], b=data[i+2];
-      const blue = b > r*1.12 && b > g*0.98 && b-r > 18;
-      const green = g > r*1.18 && g > b*1.10 && g-r > 20;
-      if (blue || green) data[i+3]=0;
+      data[(y*width+x)*4+3]=0;
     }
   }
   // The three-photo variation uses three equal vertical rows; remove the

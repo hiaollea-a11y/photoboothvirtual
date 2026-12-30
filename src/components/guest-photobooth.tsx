@@ -28,10 +28,10 @@ type LayoutDefinition = {
   positions: { x: number; y: number; w: number; h: number; photoIndex: number }[];
 };
 const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
-  A: { label: "Strip · 3 photos", format: "strip", width: 600, height: 1800, captureCount: 3, positions: [
-    {x:38,y:210,w:220,h:390,photoIndex:0},{x:342,y:210,w:220,h:390,photoIndex:0},
-    {x:38,y:630,w:220,h:390,photoIndex:1},{x:342,y:630,w:220,h:390,photoIndex:1},
-    {x:38,y:1050,w:220,h:390,photoIndex:2},{x:342,y:1050,w:220,h:390,photoIndex:2},
+  A: { label: "Single strip · 3 photos", format: "strip", width: 600, height: 1800, captureCount: 3, positions: [
+    {x:105,y:205,w:390,h:380,photoIndex:0},
+    {x:105,y:615,w:390,h:380,photoIndex:1},
+    {x:105,y:1025,w:390,h:380,photoIndex:2},
   ]},
   I: { label: "4R landscape · 2 photos", format: "landscape", width: 1800, height: 1200, captureCount: 2, positions: [
     {x:70,y:90,w:810,h:900,photoIndex:0},{x:920,y:90,w:810,h:900,photoIndex:1},
@@ -118,15 +118,15 @@ async function composePhotoFrame(
     ctx.fillText("MADE WITH LOVE · EVERMEMORY", canvas.width / 2, canvas.height - 40);
   }
 
-  images.forEach((image, index) => {
-    const { x, y, w: photoW, h: photoH, photoIndex } = photoPositions[index];
+  photoPositions.forEach(({ x, y, w: photoW, h: photoH, photoIndex }) => {
     const sourceImage = images[photoIndex];
+    if (!sourceImage) return;
     ctx.fillStyle = style.border;
     ctx.fillRect(x - 7, y - 7, photoW + 14, photoH + 14);
 
     const sourceRatio = sourceImage.width / sourceImage.height;
     const targetRatio = photoW / photoH;
-    let sx = 0, sy = 0, sw = image.width, sh = image.height;
+    let sx = 0, sy = 0, sw = sourceImage.width, sh = sourceImage.height;
     if (sourceRatio > targetRatio) {
       sw = sourceImage.height * targetRatio;
       sx = (sourceImage.width - sw) / 2;

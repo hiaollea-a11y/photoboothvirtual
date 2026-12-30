@@ -119,10 +119,6 @@ async function composePhotoFrame(
     ctx.drawImage(image, sx, sy, sw, sh, x, y, photoW, photoH);
     ctx.restore();
 
-    ctx.fillStyle = style.accent;
-    ctx.font = "17px Arial, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`0${index + 1}`, x + photoW / 2, y + photoH + 27);
   });
 
   ctx.fillStyle = style.ink;

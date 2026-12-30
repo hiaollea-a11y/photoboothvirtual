@@ -585,7 +585,7 @@ export function GuestPhotobooth({
             <div className="guest-frame-grid">
               {(Object.keys(FRAME_STYLES) as Array<keyof typeof FRAME_STYLES>).map((key) => (
                 <button type="button" key={key} className={`guest-frame-option ${frameTemplate === key ? "is-selected" : ""}`} onClick={() => setFrameTemplate(key)} aria-pressed={frameTemplate === key}>
-                  <span className={`guest-frame-art frame-${key}`}><i/><i/><i/><b>{event.couple_names}</b></span>
+                  <span className={`frame-template-preview frame-${key}`}><i/><i/><i/><b>{event.couple_names}</b></span>
                   <span><strong>{({ classic: "Classic Film", editorial: "Soft Editorial", botanical: "Botanical Garden", burgundy: "Burgundy Romance", mono: "Modern Monochrome" })[key]}</strong><small>{frameTemplate === key ? "Selected frame" : "Tap to select"}</small></span>
                   {frameTemplate === key && <span className="guest-frame-check">✓</span>}
                 </button>

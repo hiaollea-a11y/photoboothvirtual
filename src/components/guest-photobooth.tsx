@@ -6,6 +6,7 @@ import "@/app/frame-templates.css";
 import {
   Camera,
   ChevronRight,
+  Download,
   Heart,
   Mic,
   RefreshCw,
@@ -723,7 +724,7 @@ export function GuestPhotobooth({
               alt={`Your ${layoutCount}-photo wedding frame`}
             />
             <p className="frame-result-caption">Kenanganmu siap disimpan ke galeri privat pasangan.</p>
-            <a className="button button-outline frame-download" href={photo} download={`evermemory-${event.slug}-memory.jpg`}>Download photo <Upload size={15}/></a>
+            <a className="button button-outline frame-download" href={photo} download={`evermemory-${event.slug}-memory.jpg`}>Download photo <Download size={15}/></a>
             {!saved && <button className="text-link frame-retake" onClick={() => { setPhoto(null); setPhotos([]); setMessage(""); startCamera(); }}><RefreshCw size={14}/> Ambil ulang foto</button> }
 
             <label className="consent-line">

@@ -73,10 +73,22 @@ async function composePhotoFrame(
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Canvas unavailable");
 
+  // Measured against the supplied 1080×1920 Canva artwork.
+  // The two printable photo windows are x=299..727, y=412..895 and y=915..1399.
   const slotsByLayout: Record<string, {x:number;y:number;w:number;h:number;photoIndex:number}[]> = {
-    P: [{x:300,y:315,w:480,h:790,photoIndex:0},{x:300,y:315,w:480,h:790,photoIndex:0}],
-    K: [{x:300,y:315,w:480,h:370,photoIndex:0},{x:300,y:700,w:480,h:405,photoIndex:1}],
-    A: [{x:300,y:315,w:480,h:250,photoIndex:0},{x:300,y:575,w:480,h:250,photoIndex:1},{x:300,y:835,w:480,h:270,photoIndex:2}],
+    P: [
+      {x:299,y:412,w:428,h:483,photoIndex:0},
+      {x:299,y:915,w:428,h:484,photoIndex:0},
+    ],
+    K: [
+      {x:299,y:412,w:428,h:483,photoIndex:0},
+      {x:299,y:915,w:428,h:484,photoIndex:1},
+    ],
+    A: [
+      {x:299,y:412,w:428,h:237,photoIndex:0},
+      {x:299,y:658,w:428,h:237,photoIndex:1},
+      {x:299,y:915,w:428,h:484,photoIndex:2},
+    ],
   };
   const slots = slotsByLayout[layoutId] || slotsByLayout.K;
 
@@ -103,7 +115,7 @@ async function composePhotoFrame(
   ctx.drawImage(frame,0,0,width,height);
   const imageData = ctx.getImageData(0,0,width,height);
   const data = imageData.data;
-  const regions = [{x:300,y:315,w:480,h:370},{x:300,y:700,w:480,h:405}];
+  const regions = [{x:299,y:412,w:428,h:483},{x:299,y:915,w:428,h:484}];
   for (const region of regions) {
     const x0=Math.max(0,Math.floor(region.x)), x1=Math.min(width,Math.ceil(region.x+region.w));
     const y0=Math.max(0,Math.floor(region.y)), y1=Math.min(height,Math.ceil(region.y+region.h));

@@ -100,11 +100,18 @@ async function composePhotoFrame(
   overlayCtx.drawImage(frame,0,0,width,height);
   const imageData = overlayCtx.getImageData(0,0,width,height);
   const data = imageData.data;
-  const regions = [{x:299,y:412,w:428,h:483},{x:299,y:915,w:428,h:484}];
+  const regions = [{x:299,y:412,w:481,h:483},{x:299,y:915,w:481,h:484}];
   for (const region of regions) {
     const x0=Math.max(0,Math.floor(region.x)), x1=Math.min(width,Math.ceil(region.x+region.w));
     const y0=Math.max(0,Math.floor(region.y)), y1=Math.min(height,Math.ceil(region.y+region.h));
     for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++) data[(y*width+x)*4+3]=0;
+    // Restore the original ivory lace and dark film label along the right edge,
+    // but discard the stock sky/green placeholder that sits behind that lace.
+    for(let y=y0;y<y1;y++) for(let x=727;x<780;x++) {
+      const i=(y*width+x)*4, r=data[i], g=data[i+1], b=data[i+2];
+      const max=Math.max(r,g,b), min=Math.min(r,g,b), saturation=max-min;
+      if ((saturation < 65 && max > 145) || max < 70) data[i+3]=255;
+    }
   }
   if (layoutId === "A") {
     for (let y=895; y<915; y++) {
@@ -138,8 +145,8 @@ async function composePhotoFrame(
   // Replace the printed sample couple title/date with event-specific text.
   // The blank burgundy strip above the footer is repeated to cover only the
   // central typography area while keeping the original corner florals intact.
-  for (let y = 1460; y < 1810; y += 48) {
-    ctx.drawImage(overlay, 245, 1400, 590, 48, 245, y, 590, 48);
+  for (let y = 1460; y < 1810; y += 20) {
+    ctx.drawImage(overlay, 300, 1440, 480, 20, 300, y, 480, 20);
   }
 
   const names = coupleNames.trim().slice(0,48) || "Bride & Groom";
@@ -150,10 +157,10 @@ async function composePhotoFrame(
   ctx.shadowColor = "rgba(30, 8, 12, .18)";
   ctx.shadowBlur = 1;
   ctx.font = '500 64px Georgia, "Times New Roman", serif';
-  ctx.fillText(names, 540, 1600, 570);
+  ctx.fillText(names, 540, 1600, 460);
   ctx.shadowBlur = 0;
   ctx.font = "500 27px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(), 540, 1690, 560);
+  ctx.fillText(dateLabel.toUpperCase(), 540, 1690, 450);
   ctx.restore();
   return canvas.toDataURL("image/jpeg",0.94);
 }

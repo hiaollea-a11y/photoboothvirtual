@@ -91,3 +91,24 @@
 .guest-layout-preview.layout-count-1 i{width:62%;max-width:126px}
 .guest-layout-preview.layout-count-2 i{width:54%;max-width:112px}
 .guest-layout-preview.layout-count-3 i{width:46%;max-width:98px}
+
+
+/* Photo review stage inspired by the reference photobooth flow. */
+.review-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:18px 0}
+.review-photo{position:relative;min-width:0;aspect-ratio:3/4;background:#e7ded5;padding:4px;border:1px solid #d7c8ba;overflow:hidden}
+.review-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.review-photo>span{position:absolute;left:7px;bottom:7px;background:#302b2acc;color:white;font-size:8px;padding:4px 6px;letter-spacing:1px}
+.filter-mono{filter:grayscale(1)}
+.filter-warm{filter:sepia(.22) saturate(1.12) contrast(1.03)}
+.photo-filter-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 16px}
+.photo-filter-options button{min-width:0;display:grid;justify-items:center;gap:7px;border:1px solid var(--line);background:var(--paper);padding:10px 5px;border-radius:7px;font-size:9px;color:var(--muted)}
+.photo-filter-options button.is-selected{border-color:var(--burgundy);color:var(--burgundy);box-shadow:0 0 0 1px var(--burgundy)}
+.filter-swatch{display:block;width:38px;height:38px;border-radius:50%;background:linear-gradient(145deg,#c4a58e,#6f625a 55%,#e4d6c7)}
+.filter-swatch.filter-mono{background:linear-gradient(145deg,#ddd,#444 55%,#aaa)}
+.filter-swatch.filter-warm{background:linear-gradient(145deg,#e8c7a2,#9c6849 55%,#f1dfc9)}
+@media(max-width:420px){
+ .review-photo-grid{gap:5px}
+ .review-photo{padding:3px}
+ .photo-filter-options button{font-size:8px}
+ .filter-swatch{width:32px;height:32px}
+}

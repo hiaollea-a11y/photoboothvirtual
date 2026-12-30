@@ -35,9 +35,9 @@ const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
     {x:299,y:412,w:428,h:483,photoIndex:0},{x:299,y:915,w:428,h:484,photoIndex:1},
   ]},
   A: { label: "Wedding frame · three photos", format: "portrait", width: 1080, height: 1920, captureCount: 3, positions: [
-    {x:299,y:412,w:428,h:237,photoIndex:0},
-    {x:299,y:658,w:428,h:237,photoIndex:1},
-    {x:299,y:915,w:428,h:484,photoIndex:2},
+    {x:299,y:412,w:428,h:323,photoIndex:0},
+    {x:299,y:747,w:428,h:321,photoIndex:1},
+    {x:299,y:1080,w:428,h:319,photoIndex:2},
   ]},
 };
 
@@ -83,9 +83,9 @@ async function composePhotoFrame(
       {x:299,y:915,w:428,h:484,photoIndex:1},
     ],
     A: [
-      {x:299,y:412,w:428,h:237,photoIndex:0},
-      {x:299,y:658,w:428,h:237,photoIndex:1},
-      {x:299,y:915,w:428,h:484,photoIndex:2},
+      {x:299,y:412,w:428,h:323,photoIndex:0},
+      {x:299,y:747,w:428,h:321,photoIndex:1},
+      {x:299,y:1080,w:428,h:319,photoIndex:2},
     ],
   };
   const slots = slotsByLayout[layoutId] || slotsByLayout.K;
@@ -122,6 +122,13 @@ async function composePhotoFrame(
       const blue = b > r*1.12 && b > g*0.98 && b-r > 18;
       const green = g > r*1.18 && g > b*1.10 && g-r > 20;
       if (blue || green) data[i+3]=0;
+    }
+  }
+  // The three-photo variation uses three equal vertical rows; remove the
+  // original divider between the two stock windows so the middle row is whole.
+  if (layoutId === "A") {
+    for (let y=895; y<915; y++) {
+      for (let x=299; x<727; x++) data[(y*width+x)*4+3]=0;
     }
   }
   ctx.putImageData(imageData,0,0);

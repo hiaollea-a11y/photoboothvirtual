@@ -90,50 +90,38 @@ async function composePhotoFrame(
   };
   const slots = slotsByLayout[layoutId] || slotsByLayout.K;
 
-  // Cream backing remains visible in the gutters of the three-photo layout.
-  ctx.fillStyle = "#f7f0e7";
-  ctx.fillRect(299, 412, 428, 987);
-
-  // Place the guest photos first; the supplied Canva artwork is the top layer.
-  const drawCover = (image: HTMLImageElement, x:number,y:number,w:number,h:number) => {
-    const ratio = image.width / image.height;
-    const target = w / h;
-    let sx=0, sy=0, sw=image.width, sh=image.height;
-    if (ratio > target) { sw=image.height*target; sx=(image.width-sw)/2; }
-    else { sh=image.width/target; sy=(image.height-sh)/2; }
-    ctx.save();
-    ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
-    ctx.filter = photoFilter === "mono" ? "grayscale(1)" : photoFilter === "warm" ? "sepia(.22) saturate(1.12) contrast(1.03)" : "none";
-    ctx.drawImage(image,sx,sy,sw,sh,x,y,w,h);
-    ctx.restore();
-  };
-  slots.forEach(slot => {
-    const source = photos[slot.photoIndex] || photos[0];
-    if (source) drawCover(source,slot.x,slot.y,slot.w,slot.h);
-  });
-
-  // Clear the two stock photo windows completely. This removes the sample
-  // sky, cloud and hills while leaving the original ivory mat and lace intact.
-  ctx.drawImage(frame,0,0,width,height);
-  const imageData = ctx.getImageData(0,0,width,height);
+  // Render the supplied artwork into a separate overlay. Clearing the
+  // placeholder windows here keeps the guest photos on the canvas underneath.
+  const overlay = document.createElement("canvas");
+  overlay.width = width;
+  overlay.height = height;
+  const overlayCtx = overlay.getContext("2d", { willReadFrequently: true });
+  if (!overlayCtx) throw new Error("Frame overlay unavailable");
+  overlayCtx.drawImage(frame,0,0,width,height);
+  const imageData = overlayCtx.getImageData(0,0,width,height);
   const data = imageData.data;
   const regions = [{x:299,y:412,w:428,h:483},{x:299,y:915,w:428,h:484}];
   for (const region of regions) {
     const x0=Math.max(0,Math.floor(region.x)), x1=Math.min(width,Math.ceil(region.x+region.w));
     const y0=Math.max(0,Math.floor(region.y)), y1=Math.min(height,Math.ceil(region.y+region.h));
-    for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++) {
-      data[(y*width+x)*4+3]=0;
-    }
+    for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++) data[(y*width+x)*4+3]=0;
   }
-  // The three-photo variation uses three equal vertical rows; remove the
-  // original divider between the two stock windows so the middle row is whole.
   if (layoutId === "A") {
     for (let y=895; y<915; y++) {
       for (let x=299; x<727; x++) data[(y*width+x)*4+3]=0;
     }
   }
-  ctx.putImageData(imageData,0,0);
+  overlayCtx.putImageData(imageData,0,0);
 
+  // Cream backing is visible in the narrow gutters between the three rows.
+  ctx.fillStyle = "#f7f0e7";
+  ctx.fillRect(299,412,428,987);
+  slots.forEach(slot => {
+    const source = photos[slot.photoIndex] || photos[0];
+    if (source) drawCover(source,slot.x,slot.y,slot.w,slot.h);
+  });
+  ctx.drawImage(overlay,0,0);
+ 
   // Replace the printed sample couple title/date with event-specific text.
   // The blank burgundy strip above the footer is repeated to cover only the
   // central typography area while keeping the original corner florals intact.

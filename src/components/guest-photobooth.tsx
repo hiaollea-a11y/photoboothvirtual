@@ -110,7 +110,7 @@ async function composePhotoFrame(
     for(let y=y0;y<y1;y++) for(let x=727;x<780;x++) {
       const i=(y*width+x)*4, r=data[i], g=data[i+1], b=data[i+2];
       const max=Math.max(r,g,b), min=Math.min(r,g,b), saturation=max-min;
-      if ((saturation < 65 && max > 145) || max < 70) data[i+3]=255;
+      if ((saturation < 38 && max > 205) || max < 70) data[i+3]=255;
     }
   }
   if (layoutId === "A") {

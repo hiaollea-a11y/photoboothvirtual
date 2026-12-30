@@ -6,6 +6,7 @@ import "@/app/frame-templates.css";
 import {
   Camera,
   ChevronRight,
+  Download,
   Heart,
   Mic,
   RefreshCw,
@@ -52,9 +53,9 @@ async function composePhotoFrame(
 
   // 4R portrait print format (4 x 6 inches, 2:3). Keep all copy clear of photo windows.
   const layouts: Record<number, { x: number; y: number; w: number; h: number }[]> = {
-    1: [{ x: 250, y: 300, w: 700, h: 1050 }],
-    2: [{ x: 390, y: 300, w: 420, h: 630 }, { x: 390, y: 950, w: 420, h: 630 }],
-    3: [{ x: 465, y: 285, w: 270, h: 405 }, { x: 465, y: 708, w: 270, h: 405 }, { x: 465, y: 1131, w: 270, h: 405 }],
+    1: [{ x: 200, y: 300, w: 800, h: 1060 }],
+    2: [{ x: 300, y: 285, w: 600, h: 610 }, { x: 300, y: 925, w: 600, h: 610 }],
+    3: [{ x: 360, y: 260, w: 480, h: 390 }, { x: 360, y: 670, w: 480, h: 390 }, { x: 360, y: 1080, w: 480, h: 390 }],
   };
   const photoPositions = layouts[layoutCount] || layouts[3];
 
@@ -123,10 +124,10 @@ async function composePhotoFrame(
 
   ctx.fillStyle = style.ink;
   ctx.font = "600 19px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(), 600, 1615);
+  ctx.fillText(dateLabel.toUpperCase(), 600, 1585);
   ctx.fillStyle = style.accent;
   ctx.font = "16px Arial, sans-serif";
-  ctx.fillText("MADE WITH LOVE · EVERMEMORY", 600, 1660);
+  ctx.fillText("MADE WITH LOVE · EVERMEMORY", 600, 1630);
 
   return canvas.toDataURL("image/jpeg", 0.9);
 }
@@ -164,7 +165,7 @@ export function GuestPhotobooth({
   const recordDurationRef = useRef(0);
 
   const [step, setStep] = useState<
-    "welcome" | "name" | "layout" | "camera" | "result"
+    "welcome" | "name" | "layout" | "camera" | "developing" | "result"
   >("welcome");
   const [guest, setGuest] = useState("");
   const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template || "classic";
@@ -328,7 +329,8 @@ export function GuestPhotobooth({
       );
       setPhoto(framed);
       setMessage("");
-      setStep("result");
+      setStep("developing");
+      window.setTimeout(() => setStep("result"), 1750);
     } catch {
       setCameraError("Frame gagal dibuat. Silakan ulangi sesi foto.");
       setPhotos([]);
@@ -694,6 +696,18 @@ export function GuestPhotobooth({
           </section>
         )}
 
+        {step === "developing" && (
+          <section className="photo-developing" aria-live="polite">
+            <p className="eyebrow">A LITTLE MEMORY IS DEVELOPING</p>
+            <div className="memory-envelope" aria-hidden="true">
+              <div className="envelope-card"><span>♡</span><small>EVERMEMORY</small></div>
+              <div className="envelope-flap" />
+            </div>
+            <h1>Just a <em>moment.</em></h1>
+            <p>Your memories are being arranged with love.</p>
+          </section>
+        )}
+
         {step === "result" && photo && (
           <section className="guest-welcome">
             <p className="eyebrow">YOUR PHOTOBOOTH MEMORY</p>
@@ -707,9 +721,10 @@ export function GuestPhotobooth({
             <img
               className="captured-photo framed-result"
               src={photo}
-              alt="Your three-photo wedding frame"
+              alt={`Your ${layoutCount}-photo wedding frame`}
             />
             <p className="frame-result-caption">Kenanganmu siap disimpan ke galeri privat pasangan.</p>
+            <a className="button button-outline frame-download" href={photo} download={`evermemory-${event.slug}-memory.jpg`}>Download photo <Download size={15}/></a>
             {!saved && <button className="text-link frame-retake" onClick={() => { setPhoto(null); setPhotos([]); setMessage(""); startCamera(); }}><RefreshCw size={14}/> Ambil ulang foto</button> }
 
             <label className="consent-line">

@@ -71,3 +71,23 @@
 .guest-layout-preview.layout-count-3 i{width:36%;height:auto;max-height:none}
 .guest-layout-option{background:linear-gradient(180deg,#fffefa,#f4eee7);border-color:#d9cabb}
 .guest-layout-option.is-selected{border-color:var(--burgundy);background:#fffaf4;box-shadow:0 0 0 1px var(--burgundy),0 8px 22px #4b263012}
+
+
+/* Adaptive 4R frame composition: wider photo windows as the count increases. */
+.photo-developing{width:100%;max-width:390px;text-align:center;display:grid;justify-items:center;gap:14px}
+.photo-developing h1{font-size:48px;margin:12px 0 0}
+.photo-developing>p:last-child{font-size:11px;line-height:1.8;color:var(--muted)}
+.memory-envelope{width:190px;height:132px;position:relative;margin:8px auto 10px;perspective:700px}
+.memory-envelope:before{content:"";position:absolute;inset:0;background:#e8ddd0;border:1px solid #cbb9a7;box-shadow:0 12px 30px #40332918}
+.envelope-card{position:absolute;z-index:1;left:18px;right:18px;top:9px;height:108px;background:#fffefa;border:1px solid #d9cabb;display:grid;place-items:center;color:var(--burgundy);animation:memory-rise 1.5s ease-in-out infinite}
+.envelope-card span{font:42px 'Playfair Display',serif}
+.envelope-card small{font-size:7px;letter-spacing:2px}
+.envelope-flap{position:absolute;z-index:2;inset:0;background:linear-gradient(145deg,#d8c7b5,#f1e8dd);clip-path:polygon(0 0,100% 0,50% 58%);transform-origin:top;animation:envelope-open 1.5s ease-in-out infinite}
+@keyframes envelope-open{0%,20%{transform:rotateX(0)}55%,100%{transform:rotateX(180deg)}}
+@keyframes memory-rise{0%,20%{transform:translateY(20px);opacity:.75}65%,100%{transform:translateY(-16px);opacity:1}}
+.frame-download{width:100%;margin:5px 0 12px}
+@media(prefers-reduced-motion:reduce){.envelope-card,.envelope-flap{animation:none}}
+
+.guest-layout-preview.layout-count-1 i{width:62%;max-width:126px}
+.guest-layout-preview.layout-count-2 i{width:54%;max-width:112px}
+.guest-layout-preview.layout-count-3 i{width:46%;max-width:98px}

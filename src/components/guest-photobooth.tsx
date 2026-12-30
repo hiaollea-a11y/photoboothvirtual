@@ -77,23 +77,6 @@ async function composePhotoFrame(
   ctx.lineWidth = 2;
   ctx.strokeRect(72, 72, canvas.width - 144, canvas.height - 144);
   ctx.globalAlpha = 1;
-  const ornament = (x: number, y: number, sx: number, sy: number) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(sx, sy);
-    ctx.strokeStyle = style.accent;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, 44); ctx.bezierCurveTo(0, 8, 18, 0, 44, 0);
-    ctx.moveTo(8, 34); ctx.bezierCurveTo(16, 20, 20, 16, 34, 8);
-    ctx.moveTo(17, 43); ctx.quadraticCurveTo(22, 28, 43, 17);
-    ctx.stroke();
-    ctx.beginPath(); ctx.arc(12, 12, 4, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  };
-  ornament(92, 92, 1, 1); ornament(canvas.width - 92, 92, -1, 1);
-  ornament(92, canvas.height - 92, 1, -1); ornament(canvas.width - 92, canvas.height - 92, -1, -1);
-
   // Keep branding in a dedicated footer band so it never covers a photo window.
   ctx.textAlign = "center";
   ctx.fillStyle = style.accent;
@@ -136,13 +119,6 @@ async function composePhotoFrame(
     ctx.restore();
 
   });
-
-  ctx.fillStyle = style.ink;
-  ctx.font = "600 19px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(), canvas.width / 2, canvas.height - 90);
-  ctx.fillStyle = style.accent;
-  ctx.font = "16px Arial, sans-serif";
-  ctx.fillText("MADE WITH LOVE · EVERMEMORY", canvas.width / 2, canvas.height - 55);
 
   return canvas.toDataURL("image/jpeg", 0.9);
 }
@@ -673,9 +649,9 @@ export function GuestPhotobooth({
               {countdown !== null ? <span className="camera-countdown">{countdown}</span> : <Camera size={23} />}
             </button>
 
-            <div className="photo-progress" aria-label={`${photos.length} dari ${layoutCount} foto diambil`}><i className={photos.length > 0 ? "is-done" : ""}/>{layoutCount >= 2 && <i className={photos.length > 1 ? "is-done" : ""}/>} {layoutCount >= 3 && <i className={photos.length > 2 ? "is-done" : ""}/>}</div>
+            <div className="photo-progress" aria-label={`${photos.length} dari ${layoutCount} foto diambil`}>{Array.from({ length: layoutCount }, (_, index) => <i key={index} className={photos.length > index ? "is-done" : ""} />)}</div>
             <p className="muted">
-              {photos.length === 0 ? "Ambil foto pertama." : photos.length === 1 ? "Bagus! Lanjutkan ke foto berikutnya." : "Satu foto lagi untuk melengkapi frame."}
+              {photos.length === 0 ? "Ambil foto pertama." : `Bagus! ${layoutCount - photos.length} foto lagi untuk melengkapi frame.`}
             </p>
             {message && <p className="guest-feedback">{message}</p> }
 

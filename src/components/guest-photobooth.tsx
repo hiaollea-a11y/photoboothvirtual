@@ -28,19 +28,20 @@ type LayoutDefinition = {
   positions: { x: number; y: number; w: number; h: number; photoIndex: number }[];
 };
 const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
-  // Layouts follow the supplied Maroon / Rose Gold wedding frame.
-  P: { label: "Portrait · single photo", format: "portrait", width: 1200, height: 1800, captureCount: 1, positions: [
-    {x:285,y:500,w:630,h:700,photoIndex:0},
+  P: { label: "Portrait · single photo", format: "portrait", width: 1080, height: 1920, captureCount: 1, positions: [
+    {x:299,y:412,w:428,h:987,photoIndex:0},
   ]},
-  K: { label: "Wedding frame · two photos", format: "portrait", width: 1200, height: 1800, captureCount: 2, positions: [
-    {x:285,y:455,w:630,h:340,photoIndex:0},{x:285,y:820,w:630,h:340,photoIndex:1},
+  K: { label: "Wedding frame · two photos", format: "portrait", width: 1080, height: 1920, captureCount: 2, positions: [
+    {x:299,y:412,w:428,h:483,photoIndex:0},{x:299,y:915,w:428,h:484,photoIndex:1},
   ]},
-  A: { label: "Wedding frame · three photos", format: "portrait", width: 1200, height: 1800, captureCount: 3, positions: [
-    {x:285,y:420,w:630,h:225,photoIndex:0},
-    {x:285,y:660,w:630,h:225,photoIndex:1},
-    {x:285,y:900,w:630,h:225,photoIndex:2},
+  A: { label: "Wedding frame · three photos", format: "portrait", width: 1080, height: 1920, captureCount: 3, positions: [
+    {x:299,y:412,w:428,h:323,photoIndex:0},
+    {x:299,y:747,w:428,h:321,photoIndex:1},
+    {x:299,y:1080,w:428,h:319,photoIndex:2},
   ]},
 };
+
+const ORIGINAL_CANVA_FRAME_URL = "https://media.canva.com/v2/document-image/hash:1769074137/height:596/id:DAHfK3TiEdE/type:B/width:335?brand=BAHCdsAggZI&csig=AAAAAAAAAAAAAAAAAAAAABt8gb-ylC8jfW7JU3pM0t-OJDJLg22USCvnCbo2vPef&exp=1798634640&fallback=https%3A%2F%2Fs3.amazonaws.com%2Fstatic.canva.com%2Fdefault_thumbnail.gif%3FX-Amz-Algorithm%3DAWS4-HMAC-SHA256%26X-Amz-Credential%3DAKIAQYCGKMUH3A453UCI%252F20261229%252Fus-east-1%252Fs3%252Faws4_request%26X-Amz-Date%3D20261229T192734Z%26X-Amz-Expires%3D59629%26X-Amz-Signature%3D66679a457b842ae448f44a1c68ef27e8bf506d4cf9c00e8c6debd2bc2f2008e7%26X-Amz-SignedHeaders%3Dhost%26response-expires%3DWed%252C%252030%2520Dec%25202026%252012%253A01%3A23%2520GMT&fallbackstale=T&osig=AAAAAAAAAAAAAAAAAAAAAH6cXiOjfxKDEQ1tlS2DsY2UAE4kkuVdo6KJzFIc0w3v&page=1&signed=brand%2Cfallback%2Cfallbackstale%2Cpage%2Cversion&signer=document-rpc&version=17";
 
 async function composePhotoFrame(
   photoSources: string[],
@@ -50,143 +51,118 @@ async function composePhotoFrame(
   layoutId: string,
   photoFilter: "original" | "mono" | "warm"
 ): Promise<string> {
-  // The supplied Canva artwork is the visual reference: maroon textured paper,
-  // fine ivory botanical line art, "Love Always", and an elegant wedding footer.
   void template;
-  const images = await Promise.all(photoSources.map((source) => new Promise<HTMLImageElement>((resolve, reject) => {
+  const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
+    image.crossOrigin = "anonymous";
     image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.src = source;
-  })));
-  const layout = PHOTO_LAYOUTS[layoutId] || PHOTO_LAYOUTS.K;
+    image.onerror = () => reject(new Error("Frame artwork could not be loaded"));
+    image.src = src;
+  });
+  const [frame, photos] = await Promise.all([
+    loadImage(ORIGINAL_CANVA_FRAME_URL),
+    Promise.all(photoSources.map(loadImage)),
+  ]);
+
+  const width = 1080;
+  const height = 1920;
   const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 1800;
-  const ctx = canvas.getContext("2d");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Canvas unavailable");
 
-  const ink = "#f5e9dc";
-  const gold = "#d8bda9";
-  const maroon = "#35151b";
-  const names = coupleNames.trim().slice(0, 48) || "Bride & Groom";
-  const date = dateLabel.toUpperCase();
-
-  // Deep maroon paper with the fine horizontal grain of the reference.
-  const bg = ctx.createLinearGradient(0, 0, 1200, 1800);
-  bg.addColorStop(0, "#4a2028");
-  bg.addColorStop(.48, maroon);
-  bg.addColorStop(1, "#421b23");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 1200, 1800);
-  ctx.save();
-  ctx.globalAlpha = .10;
-  for (let y = 0; y < 1800; y += 5) {
-    ctx.fillStyle = y % 10 === 0 ? "#f2d9cf" : "#14090c";
-    ctx.fillRect(0, y, 1200, 1);
-  }
-  ctx.restore();
-  ctx.strokeStyle = "#cba995";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(22, 22, 1156, 1756);
-  ctx.strokeStyle = "#9d746e";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(34, 34, 1132, 1732);
-
-  // Delicate hand-drawn floral clusters in each corner.
-  const flower = (x: number, y: number, scale: number, rotation = 0) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rotation);
-    ctx.scale(scale, scale);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.15;
-    ctx.globalAlpha = .88;
-    for (let i = 0; i < 8; i++) {
-      ctx.save(); ctx.rotate(i * Math.PI / 4);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(-15, -13, -16, -34, 0, -43);
-      ctx.bezierCurveTo(16, -34, 15, -13, 0, 0);
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
+  // Measured against the supplied 1080×1920 Canva artwork.
+  // The two printable photo windows are x=299..727, y=412..895 and y=915..1399.
+  const slotsByLayout: Record<string, {x:number;y:number;w:number;h:number;photoIndex:number}[]> = {
+    P: [
+      {x:299,y:412,w:428,h:987,photoIndex:0},
+    ],
+    K: [
+      {x:299,y:412,w:428,h:483,photoIndex:0},
+      {x:299,y:915,w:428,h:484,photoIndex:1},
+    ],
+    A: [
+      {x:299,y:412,w:428,h:323,photoIndex:0},
+      {x:299,y:747,w:428,h:321,photoIndex:1},
+      {x:299,y:1080,w:428,h:319,photoIndex:2},
+    ],
   };
-  const leafSprig = (x: number, y: number, scale: number, flip = 1) => {
-    ctx.save(); ctx.translate(x, y); ctx.scale(scale * flip, scale);
-    ctx.strokeStyle = ink; ctx.lineWidth = 1.25; ctx.globalAlpha = .9;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(28, -35, 55, -55, 100, -80); ctx.stroke();
-    for (let i = 0; i < 5; i++) {
-      const px = 18 + i * 16, py = -15 - i * 12;
-      ctx.beginPath(); ctx.ellipse(px, py - 9, 7, 17, -.65, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(px + 8, py + 5, 6, 15, .8, 0, Math.PI * 2); ctx.stroke();
+  const slots = slotsByLayout[layoutId] || slotsByLayout.K;
+
+  // Render the supplied artwork into a separate overlay. Clearing the
+  // placeholder windows here keeps the guest photos on the canvas underneath.
+  const overlay = document.createElement("canvas");
+  overlay.width = width;
+  overlay.height = height;
+  const overlayCtx = overlay.getContext("2d", { willReadFrequently: true });
+  if (!overlayCtx) throw new Error("Frame overlay unavailable");
+  overlayCtx.drawImage(frame,0,0,width,height);
+  const imageData = overlayCtx.getImageData(0,0,width,height);
+  const data = imageData.data;
+  const regions = [{x:299,y:412,w:481,h:483},{x:299,y:915,w:481,h:484}];
+  for (const region of regions) {
+    const x0=Math.max(0,Math.floor(region.x)), x1=Math.min(width,Math.ceil(region.x+region.w));
+    const y0=Math.max(0,Math.floor(region.y)), y1=Math.min(height,Math.ceil(region.y+region.h));
+    for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++) data[(y*width+x)*4+3]=0;
+    // Restore the original ivory lace and dark film label along the right edge,
+    // but discard the stock sky/green placeholder that sits behind that lace.
+    for(let y=y0;y<y1;y++) for(let x=727;x<780;x++) {
+      const i=(y*width+x)*4, r=data[i], g=data[i+1], b=data[i+2];
+      const max=Math.max(r,g,b), min=Math.min(r,g,b), saturation=max-min;
+      if ((saturation < 25 && max > 205) || max < 70) data[i+3]=255;
     }
-    ctx.restore();
-  };
-  [[75,75,1.35],[1125,75,1.35],[75,1725,1.35],[1125,1725,1.35]].forEach(([x,y,s],i) => flower(x,y,s,i % 2 ? .2 : -.2));
-  leafSprig(70, 210, 1.1, 1); leafSprig(1130, 210, 1.1, -1);
-  leafSprig(70, 1580, 1.1, -1); leafSprig(1130, 1580, 1.1, 1);
-  flower(160, 150, .85, .2); flower(1040, 150, .85, -.2);
-  flower(160, 1650, .85, -.2); flower(1040, 1650, .85, .2);
-
-  // Side lace-like botanical borders around the photo column.
-  for (let y = 405; y < 1260; y += 54) {
-    flower(215, y, .42, 0);
-    flower(985, y, .42, 0);
   }
-  ctx.strokeStyle = gold; ctx.globalAlpha = .9; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(238, 400); ctx.lineTo(238, 1260); ctx.moveTo(962, 400); ctx.lineTo(962, 1260); ctx.stroke();
-  ctx.globalAlpha = 1;
+  if (layoutId === "A" || layoutId === "P") {
+    for (let y=895; y<915; y++) {
+      for (let x=299; x<727; x++) data[(y*width+x)*4+3]=0;
+    }
+  }
+  overlayCtx.putImageData(imageData,0,0);
 
-  // Header lettering echoes the handwritten "Love Always" in the Canva frame.
-  ctx.textAlign = "center";
-  ctx.fillStyle = ink;
-  ctx.font = 'italic 74px "Brush Script MT", "Segoe Script", cursive';
-  ctx.fillText("Love Always", 600, 265, 780);
-  ctx.strokeStyle = gold; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(420, 315); ctx.lineTo(780, 315); ctx.stroke();
-
-  // Cream photo mat and slim double rose-gold keyline.
-  const top = Math.min(...layout.positions.map(p => p.y)) - 24;
-  const bottom = Math.max(...layout.positions.map(p => p.y + p.h)) + 24;
-  ctx.fillStyle = "#f7f0e7";
-  ctx.fillRect(260, top, 680, bottom - top);
-  ctx.strokeStyle = "#d8c0ac"; ctx.lineWidth = 2;
-  ctx.strokeRect(270, top + 10, 660, bottom - top - 20);
-
-  layout.positions.forEach(({x,y,w,h,photoIndex}) => {
-    const source = images[photoIndex];
-    if (!source) return;
-    ctx.fillStyle = "#d5b9a4";
-    ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
-    const sourceRatio = source.width / source.height;
-    const targetRatio = w / h;
-    let sx = 0, sy = 0, sw = source.width, sh = source.height;
-    if (sourceRatio > targetRatio) { sw = source.height * targetRatio; sx = (source.width - sw) / 2; }
-    else { sh = source.width / targetRatio; sy = (source.height - sh) / 2; }
+  const drawCover = (image: HTMLImageElement, x:number,y:number,w:number,h:number) => {
+    const ratio = image.width / image.height;
+    const target = w / h;
+    let sx=0, sy=0, sw=image.width, sh=image.height;
+    if (ratio > target) { sw=image.height*target; sx=(image.width-sw)/2; }
+    else { sh=image.width/target; sy=(image.height-sh)/2; }
     ctx.save();
-    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
     ctx.filter = photoFilter === "mono" ? "grayscale(1)" : photoFilter === "warm" ? "sepia(.22) saturate(1.12) contrast(1.03)" : "none";
-    ctx.drawImage(source, sx, sy, sw, sh, x, y, w, h);
+    ctx.drawImage(image,sx,sy,sw,sh,x,y,w,h);
     ctx.restore();
-  });
+  };
 
-  // Footer: elegant script headline, serif names, and the event date from settings.
-  ctx.fillStyle = ink;
-  ctx.font = 'italic 82px "Brush Script MT", "Segoe Script", cursive';
-  ctx.fillText("Bride & Groom", 600, 1430, 930);
-  ctx.font = '500 58px Georgia, "Times New Roman", serif';
-  ctx.fillText(names, 600, 1515, 900);
-  ctx.fillStyle = gold;
-  ctx.font = '500 27px Arial, sans-serif';
-  ctx.letterSpacing = "4px";
-  ctx.fillText(date, 600, 1585, 900);
-  ctx.letterSpacing = "0px";
-  ctx.font = '14px Arial, sans-serif';
-  ctx.fillText("MADE WITH LOVE", 600, 1660);
-  return canvas.toDataURL("image/jpeg", 0.94);
+  // Cream backing is visible in the narrow gutters between the three rows.
+  ctx.fillStyle = "#f7f0e7";
+  ctx.fillRect(299,412,481,987);
+  slots.forEach(slot => {
+    const source = photos[slot.photoIndex] || photos[0];
+    if (source) drawCover(source,slot.x,slot.y,slot.w,slot.h);
+  });
+  ctx.drawImage(overlay,0,0);
+ 
+  // Replace the printed sample couple title/date with event-specific text.
+  // The blank burgundy strip above the footer is repeated to cover only the
+  // central typography area while keeping the original corner florals intact.
+  for (let y = 1460; y < 1810; y += 20) {
+    ctx.drawImage(overlay, 360, 1440, 360, 20, 360, y, 360, 20);
+  }
+
+  const names = coupleNames.trim().slice(0,48) || "Bride & Groom";
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#f7eee5";
+  ctx.shadowColor = "rgba(30, 8, 12, .18)";
+  ctx.shadowBlur = 1;
+  ctx.font = '500 64px Georgia, "Times New Roman", serif';
+  ctx.fillText(names, 540, 1600, 340);
+  ctx.shadowBlur = 0;
+  ctx.font = "500 27px Arial, sans-serif";
+  ctx.fillText(dateLabel.toUpperCase(), 540, 1690, 340);
+  ctx.restore();
+  return canvas.toDataURL("image/jpeg",0.94);
 }
 type PublicEvent = {
   id: string;
@@ -765,8 +741,14 @@ export function GuestPhotobooth({
                 setMessage("");
                 setStep("developing");
                 window.setTimeout(() => setStep("result"), 1750);
-              } catch {
-                setMessage("Frame gagal dibuat. Coba ulangi sesi foto.");
+              } catch (error) {
+                console.error("Create memory failed:", error);
+                setStep("review");
+                setMessage(
+                  error instanceof Error
+                    ? `Gagal menyusun frame: ${error.message}. Muat ulang halaman lalu coba lagi.`
+                    : "Gagal menyusun frame. Muat ulang halaman lalu coba lagi."
+                );
               } finally {
                 setBusy(false);
               }

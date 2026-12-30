@@ -30,10 +30,10 @@ type LayoutDefinition = {
 const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
   // Display order is intentional: 1 photo, 2 photos, then 3 photos.
   P: { label: "Portrait · single photo", format: "portrait", width: 1200, height: 1800, captureCount: 1, positions: [
-    {x:205,y:340,w:790,h:990,photoIndex:0},
+    {x:145,y:315,w:910,h:1135,photoIndex:0},
   ]},
   K: { label: "Portrait · two photos", format: "portrait", width: 1200, height: 1800, captureCount: 2, positions: [
-    {x:125,y:430,w:445,h:620,photoIndex:0},{x:630,y:430,w:445,h:620,photoIndex:1},
+    {x:95,y:385,w:475,h:690,photoIndex:0},{x:630,y:385,w:475,h:690,photoIndex:1},
   ]},
   A: { label: "Single strip · three photos", format: "strip", width: 600, height: 1800, captureCount: 3, positions: [
     {x:150,y:245,w:300,h:390,photoIndex:0},
@@ -109,6 +109,57 @@ async function composePhotoFrame(
   drawFlourish(inset, canvas.height - inset, 1, -1);
   drawFlourish(canvas.width - inset, canvas.height - inset, -1, -1);
 
+  // Layered wedding stationery details: floral medallions, leafy sprays and fine double rules.
+  const drawRosette = (cx: number, cy: number, radius: number) => {
+    ctx.save();
+    ctx.strokeStyle = style.accent;
+    ctx.fillStyle = style.accent;
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = Math.max(1.2, canvas.width * 0.0018);
+    for (let i = 0; i < 8; i++) {
+      const angle = (Math.PI * 2 * i) / 8;
+      const x = cx + Math.cos(angle) * radius * 0.62;
+      const y = cy + Math.sin(angle) * radius * 0.62;
+      ctx.beginPath();
+      ctx.ellipse(x, y, radius * 0.28, radius * 0.13, angle, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  const drawRule = (y: number, halfWidth: number) => {
+    ctx.save();
+    ctx.strokeStyle = style.accent;
+    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(canvas.width / 2 - halfWidth, y);
+    ctx.lineTo(canvas.width / 2 - 24, y);
+    ctx.moveTo(canvas.width / 2 + 24, y);
+    ctx.lineTo(canvas.width / 2 + halfWidth, y);
+    ctx.stroke();
+    drawRosette(canvas.width / 2, y, 17);
+    ctx.restore();
+  };
+  if (layoutId === "P") {
+    drawRule(260, 430);
+    drawRule(1510, 430);
+    drawRosette(115, 165, 30);
+    drawRosette(canvas.width - 115, 165, 30);
+  } else if (layoutId === "K") {
+    drawRule(315, 430);
+    drawRule(1150, 430);
+    drawRosette(115, 165, 30);
+    drawRosette(canvas.width - 115, 165, 30);
+  } else {
+    drawRule(185, 185);
+    drawRule(1495, 185);
+    drawRosette(85, 95, 22);
+    drawRosette(canvas.width - 85, 95, 22);
+  }
+
   // Typography is kept in dedicated header/footer zones for each print format.
   ctx.textAlign = "center";
   const textMaxWidth = canvas.width - Math.max(150, canvas.width * 0.22);
@@ -142,7 +193,7 @@ async function composePhotoFrame(
   };
 
   if (layoutId === "A") {
-    drawWeddingText(130, 1540, 1590, 1640, 1.4);
+    drawWeddingText(130, 1540, 1590, 1640, 1.7);
     ctx.strokeStyle = style.accent;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -178,7 +229,7 @@ async function composePhotoFrame(
     drawFlourish(330, 1120, 0.55, 0.55);
     drawFlourish(870, 1120, -0.55, 0.55);
   } else {
-    drawWeddingText(180, 1450, 1510, 1580, 2.1);
+    drawWeddingText(245, 1450, 1510, 1580, 2.1);
     ctx.strokeStyle = style.accent;
     ctx.lineWidth = 2;
     ctx.beginPath();

@@ -138,9 +138,12 @@ export function GuestPhotobooth({
   const recordDurationRef = useRef(0);
 
   const [step, setStep] = useState<
-    "welcome" | "name" | "camera" | "result"
+    "welcome" | "name" | "frame" | "camera" | "result"
   >("welcome");
   const [guest, setGuest] = useState("");
+  const [frameTemplate, setFrameTemplate] = useState<keyof typeof FRAME_STYLES>(event.settings?.frame_template || "classic");
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [capturing, setCapturing] = useState(false);
   const [consent, setConsent] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
@@ -245,7 +248,7 @@ export function GuestPhotobooth({
     }
   }
 
-  async function capture() {
+  async function capturePhoto() {
     const video = videoRef.current;
     const canvas = canvasRef.current;
 
@@ -293,7 +296,7 @@ export function GuestPhotobooth({
         nextPhotos,
         event.couple_names,
         dateLabel,
-        event.settings?.frame_template || "classic"
+        frameTemplate
       );
       setPhoto(framed);
       setMessage("");
@@ -563,7 +566,7 @@ export function GuestPhotobooth({
             <button
               className="button button-dark button-full"
               disabled={!guest.trim() || !consent}
-              onClick={startCamera}
+              onClick={() => setStep("frame")}
             >
               Continue <ChevronRight size={17} />
             </button>
@@ -571,6 +574,25 @@ export function GuestPhotobooth({
             {cameraError && (
               <p className="error-text">{cameraError}</p>
             )}
+          </section>
+        )}
+
+        {step === "frame" && (
+          <section className="guest-welcome guest-frame-step">
+            <p className="eyebrow">MAKE IT YOUR OWN</p>
+            <h1>Choose your <em>frame.</em></h1>
+            <p>Pilih tampilan kenangan yang paling kamu suka sebelum mengambil foto.</p>
+            <div className="guest-frame-grid">
+              {(Object.keys(FRAME_STYLES) as Array<keyof typeof FRAME_STYLES>).map((key) => (
+                <button type="button" key={key} className={`guest-frame-option ${frameTemplate === key ? "is-selected" : ""}`} onClick={() => setFrameTemplate(key)} aria-pressed={frameTemplate === key}>
+                  <span className={`guest-frame-art frame-${key}`}><i/><i/><i/><b>{event.couple_names}</b></span>
+                  <span><strong>{({ classic: "Classic Film", editorial: "Soft Editorial", botanical: "Botanical Garden", burgundy: "Burgundy Romance", mono: "Modern Monochrome" })[key]}</strong><small>{frameTemplate === key ? "Selected frame" : "Tap to select"}</small></span>
+                  {frameTemplate === key && <span className="guest-frame-check">✓</span>}
+                </button>
+              ))}
+            </div>
+            <button className="button button-dark button-full" onClick={startCamera}>Use this frame <ChevronRight size={17}/></button>
+            <button className="text-link" onClick={() => setStep("name")}>Back</button>
           </section>
         )}
 
@@ -601,12 +623,22 @@ export function GuestPhotobooth({
             )}
 
             <button
-              className="shutter"
-              onClick={capture}
-              disabled={busy}
+              className={`shutter ${capturing ? "is-capturing" : ""}`}
+              onClick={async () => {
+                if (capturing || busy) return;
+                setCapturing(true);
+                for (const value of [3, 2, 1]) {
+                  setCountdown(value);
+                  await new Promise((resolve) => window.setTimeout(resolve, 750));
+                }
+                setCountdown(null);
+                await capturePhoto();
+                setCapturing(false);
+              }}
+              disabled={busy || capturing}
               aria-label="Take photo"
             >
-              <Camera size={23} />
+              {countdown !== null ? <span className="camera-countdown">{countdown}</span> : <Camera size={23} />}
             </button>
 
             <div className="photo-progress" aria-label={`${photos.length} dari 3 foto diambil`}><i className={photos.length > 0 ? "is-done" : ""}/><i className={photos.length > 1 ? "is-done" : ""}/><i className={photos.length > 2 ? "is-done" : ""}/></div>
@@ -622,6 +654,8 @@ export function GuestPhotobooth({
                 setCameraError("");
                 setPhotos([]);
                 setPhoto(null);
+                setCountdown(null);
+                setCapturing(false);
                 setStep("name");
               }}
             >

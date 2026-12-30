@@ -41,7 +41,7 @@ const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
   ]},
 };
 
-const ORIGINAL_CANVA_FRAME_URL = "https://media.canva.com/v2/document-image/hash:1769074137/height:596/id:DAHfK3TiEdE/type:B/width:335?brand=BAHCdsAggZI&csig=AAAAAAAAAAAAAAAAAAAAAJg4JrPQpsi0Q2UPWaVwcTO8avtWPbGH-SnWjeSFdySs&exp=1798623840&fallback=https%3A%2F%2Fs3.amazonaws.com%2Fstatic.canva.com%2Fdefault_thumbnail.gif%3FX-Amz-Algorithm%3DAWS4-HMAC-SHA256%26X-Amz-Credential%3DAKIAQYCGKMUH3A453UCI%252F20261229%252Fus-east-1%252Fs3%252Faws4_request%26X-Amz-Date%3D20261229T192734Z%26X-Amz-Expires%3D52429%26X-Amz-Signature%3Dafd39c010289d5718026dafe912fc01004467df90d9dda5945410297a768f9a4%26X-Amz-SignedHeaders%3Dhost%26response-expires=Wed%252C%252030%2520Dec%25202026%252010%253A01%253A23%2520GMT&fallbackstale=T&osig=AAAAAAAAAAAAAAAAAAAAAPJCJvCs79HP0O7pfRpQ_cKorTkwNEeAuFdJ7_UpkMQ4&page=1&signed=brand%2Cfallback%2Cfallbackstale%2Cpage%2Cversion&signer=document-rpc&version=17";
+const ORIGINAL_CANVA_FRAME_URL = "https://media.canva.com/v2/document-image/hash:1769074137/height:596/id:DAHfK3TiEdE/type:B/width:335?brand=BAHCdsAggZI&csig=AAAAAAAAAAAAAAAAAAAAABt8gb-ylC8jfW7JU3pM0t-OJDJLg22USCvnCbo2vPef&exp=1798634640&fallback=https%3A%2F%2Fs3.amazonaws.com%2Fstatic.canva.com%2Fdefault_thumbnail.gif%3FX-Amz-Algorithm%3DAWS4-HMAC-SHA256%26X-Amz-Credential%3DAKIAQYCGKMUH3A453UCI%252F20261229%252Fus-east-1%252Fs3%252Faws4_request%26X-Amz-Date%3D20261229T192734Z%26X-Amz-Expires%3D59629%26X-Amz-Signature%3D66679a457b842ae448f44a1c68ef27e8bf506d4cf9c00e8c6debd2bc2f2008e7%26X-Amz-SignedHeaders%3Dhost%26response-expires%3DWed%252C%252030%2520Dec%25202026%252012%253A01%3A23%2520GMT&fallbackstale=T&osig=AAAAAAAAAAAAAAAAAAAAAH6cXiOjfxKDEQ1tlS2DsY2UAE4kkuVdo6KJzFIc0w3v&page=1&signed=brand%2Cfallback%2Cfallbackstale%2Cpage%2Cversion&signer=document-rpc&version=17";
 
 async function composePhotoFrame(
   photoSources: string[],
@@ -741,8 +741,14 @@ export function GuestPhotobooth({
                 setMessage("");
                 setStep("developing");
                 window.setTimeout(() => setStep("result"), 1750);
-              } catch {
-                setMessage("Frame gagal dibuat. Coba ulangi sesi foto.");
+              } catch (error) {
+                console.error("Create memory failed:", error);
+                setStep("review");
+                setMessage(
+                  error instanceof Error
+                    ? `Gagal menyusun frame: ${error.message}. Muat ulang halaman lalu coba lagi.`
+                    : "Gagal menyusun frame. Muat ulang halaman lalu coba lagi."
+                );
               } finally {
                 setBusy(false);
               }

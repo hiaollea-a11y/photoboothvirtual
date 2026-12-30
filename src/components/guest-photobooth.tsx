@@ -113,7 +113,7 @@ async function composePhotoFrame(
       if ((saturation < 25 && max > 205) || max < 70) data[i+3]=255;
     }
   }
-  if (layoutId === "A") {
+  if (layoutId === "A" || layoutId === "P") {
     for (let y=895; y<915; y++) {
       for (let x=299; x<727; x++) data[(y*width+x)*4+3]=0;
     }

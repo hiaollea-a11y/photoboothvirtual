@@ -61,7 +61,7 @@ async function composePhotoFrame(
   // 4R portrait print format (4 x 6 inches, 2:3). Photo windows are stacked vertically.
   const layouts: Record<number, { x: number; y: number; w: number; h: number }[]> = {
     1: [{ x: 250, y: 320, w: 700, h: 1050 }],
-    2: [{ x: 360, y: 250, w: 480, h: 720 }, { x: 360, y: 1002, w: 480, h: 720 }],
+    2: [{ x: 390, y: 290, w: 420, h: 630 }, { x: 390, y: 944, w: 420, h: 630 }],
     3: [{ x: 450, y: 205, w: 300, h: 450 }, { x: 450, y: 673, w: 300, h: 450 }, { x: 450, y: 1141, w: 300, h: 450 }],
   };
   const photoPositions = layouts[layoutCount] || layouts[3];

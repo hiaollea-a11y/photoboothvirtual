@@ -22,12 +22,28 @@ const FRAME_STYLES = {
   mono: { background: "#eeeeeb", paper: "#ffffff", ink: "#202020", accent: "#555555", border: "#bdbdb8", title: "THE WEDDING ARCHIVE" },
 } as const;
 
+type LayoutDefinition = { label: string; format: "strip" | "landscape" | "portrait"; width: number; height: number; positions: { x: number; y: number; w: number; h: number }[]; };
+const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
+  A: { label: "Strip · 6 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:90,w:220,h:475},{x:342,y:90,w:220,h:475},{x:38,y:662,w:220,h:475},{x:342,y:662,w:220,h:475},{x:38,y:1234,w:220,h:475},{x:342,y:1234,w:220,h:475} ] },
+  B: { label: "Strip · 6 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:125,w:220,h:465},{x:342,y:125,w:220,h:465},{x:38,y:665,w:220,h:465},{x:342,y:665,w:220,h:465},{x:38,y:1205,w:220,h:465},{x:342,y:1205,w:220,h:465} ] },
+  C: { label: "Strip · 8 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:75,w:220,h:380},{x:342,y:75,w:220,h:380},{x:38,y:485,w:220,h:380},{x:342,y:485,w:220,h:380},{x:38,y:895,w:220,h:380},{x:342,y:895,w:220,h:380},{x:38,y:1305,w:220,h:380},{x:342,y:1305,w:220,h:380} ] },
+  D: { label: "Strip · 8 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:105,w:220,h:375},{x:342,y:105,w:220,h:375},{x:38,y:510,w:220,h:375},{x:342,y:510,w:220,h:375},{x:38,y:915,w:220,h:375},{x:342,y:915,w:220,h:375},{x:38,y:1320,w:220,h:375},{x:342,y:1320,w:220,h:375} ] },
+  E: { label: "4R · 4 poses", format: "landscape", width: 1800, height: 1200, positions: [ {x:70,y:75,w:950,h:650},{x:70,y:755,w:520,h:365},{x:610,y:755,w:520,h:365},{x:1150,y:755,w:580,h:365} ] },
+  F: { label: "4R · 4 poses", format: "landscape", width: 1800, height: 1200, positions: [ {x:70,y:70,w:810,h:490},{x:920,y:70,w:810,h:490},{x:70,y:590,w:810,h:540},{x:920,y:590,w:810,h:540} ] },
+  G: { label: "4R · 3 poses", format: "landscape", width: 1800, height: 1200, positions: [ {x:70,y:70,w:810,h:490},{x:70,y:590,w:810,h:540},{x:920,y:70,w:810,h:1060} ] },
+  H: { label: "4R · 3 poses", format: "landscape", width: 1800, height: 1200, positions: [ {x:70,y:70,w:810,h:490},{x:920,y:70,w:810,h:490},{x:70,y:590,w:1660,h:540} ] },
+  I: { label: "4R · 2 poses", format: "landscape", width: 1800, height: 1200, positions: [ {x:70,y:70,w:810,h:1060},{x:920,y:70,w:810,h:1060} ] },
+  J: { label: "4R · 2 poses", format: "landscape", width: 1800, height: 1200, positions: [ {x:70,y:190,w:810,h:820},{x:920,y:190,w:810,h:820} ] },
+  K: { label: "4R · 2 poses", format: "portrait", width: 1200, height: 1800, positions: [ {x:90,y:100,w:1020,h:700},{x:90,y:850,w:1020,h:700} ] },
+  L: { label: "4R · 1 pose", format: "landscape", width: 1800, height: 1200, positions: [ {x:70,y:80,w:1660,h:900} ] },
+};
+
 async function composePhotoFrame(
   photoSources: string[],
   coupleNames: string,
   dateLabel: string,
   template: keyof typeof FRAME_STYLES,
-  layoutCount: number,
+  layoutId: string,
   photoFilter: "original" | "mono" | "warm"
 ): Promise<string> {
   const style = FRAME_STYLES[template] || FRAME_STYLES.classic;
@@ -39,32 +55,27 @@ async function composePhotoFrame(
   })));
 
   const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 1800;
+  const layout = PHOTO_LAYOUTS[layoutId] || PHOTO_LAYOUTS.A;
+  canvas.width = layout.width;
+  canvas.height = layout.height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
 
   ctx.fillStyle = style.background;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = style.paper;
-  ctx.fillRect(34, 34, 1132, 1732);
+  ctx.fillRect(34, 34, canvas.width - 68, canvas.height - 68);
   ctx.strokeStyle = style.border;
   ctx.lineWidth = 3;
-  ctx.strokeRect(50, 50, 1100, 1700);
+  ctx.strokeRect(50, 50, canvas.width - 100, canvas.height - 100);
 
-  // 4R portrait print format (4 x 6 inches, 2:3). Keep all copy clear of photo windows.
-  const layouts: Record<number, { x: number; y: number; w: number; h: number }[]> = {
-    1: [{ x: 200, y: 300, w: 800, h: 1060 }],
-    2: [{ x: 340, y: 270, w: 520, h: 650 }, { x: 340, y: 940, w: 520, h: 650 }],
-    3: [{ x: 440, y: 260, w: 320, h: 465 }, { x: 440, y: 740, w: 320, h: 465 }, { x: 440, y: 1220, w: 320, h: 465 }],
-  };
-  const photoPositions = layouts[layoutCount] || layouts[3];
+  const photoPositions = layout.positions;
 
   // Decorative wedding stationery details: double keyline, corner ornaments and fine separators.
   ctx.strokeStyle = style.accent;
   ctx.globalAlpha = 0.72;
   ctx.lineWidth = 2;
-  ctx.strokeRect(72, 72, 1056, 1656);
+  ctx.strokeRect(72, 72, canvas.width - 144, canvas.height - 144);
   ctx.globalAlpha = 1;
   const ornament = (x: number, y: number, sx: number, sy: number) => {
     ctx.save();
@@ -80,23 +91,23 @@ async function composePhotoFrame(
     ctx.beginPath(); ctx.arc(12, 12, 4, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   };
-  ornament(92, 92, 1, 1); ornament(1108, 92, -1, 1);
-  ornament(92, 1708, 1, -1); ornament(1108, 1708, -1, -1);
+  ornament(92, 92, 1, 1); ornament(canvas.width - 92, 92, -1, 1);
+  ornament(92, canvas.height - 92, 1, -1); ornament(canvas.width - 92, canvas.height - 92, -1, -1);
 
   ctx.textAlign = "center";
   ctx.fillStyle = style.accent;
   ctx.font = "600 20px Arial, sans-serif";
   ctx.letterSpacing = "4px";
-  ctx.fillText(style.title, 600, 135);
+  ctx.fillText(style.title, canvas.width / 2, 135);
   ctx.letterSpacing = "0px";
   ctx.fillStyle = style.ink;
   ctx.font = "italic 52px Georgia, serif";
-  ctx.fillText(coupleNames.slice(0, 48), 600, 218);
+  ctx.fillText(coupleNames.slice(0, 48), canvas.width / 2, 218);
   ctx.strokeStyle = style.accent;
   ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(410, 245); ctx.lineTo(790, 245); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(canvas.width * .34, 245); ctx.lineTo(canvas.width * .66, 245); ctx.stroke();
   ctx.fillStyle = style.accent;
-  ctx.beginPath(); ctx.moveTo(600, 237); ctx.lineTo(608, 245); ctx.lineTo(600, 253); ctx.lineTo(592, 245); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(canvas.width / 2, 237); ctx.lineTo(canvas.width / 2 + 8, 245); ctx.lineTo(canvas.width / 2, 253); ctx.lineTo(canvas.width / 2 - 8, 245); ctx.closePath(); ctx.fill();
 
   images.forEach((image, index) => {
     const { x, y, w: photoW, h: photoH } = photoPositions[index];
@@ -127,10 +138,10 @@ async function composePhotoFrame(
 
   ctx.fillStyle = style.ink;
   ctx.font = "600 19px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(), 600, 1710);
+  ctx.fillText(dateLabel.toUpperCase(), canvas.width / 2, canvas.height - 90);
   ctx.fillStyle = style.accent;
   ctx.font = "16px Arial, sans-serif";
-  ctx.fillText("MADE WITH LOVE · EVERMEMORY", 600, 1735);
+  ctx.fillText("MADE WITH LOVE · EVERMEMORY", canvas.width / 2, canvas.height - 55);
 
   return canvas.toDataURL("image/jpeg", 0.9);
 }
@@ -172,7 +183,8 @@ export function GuestPhotobooth({
   >("welcome");
   const [guest, setGuest] = useState("");
   const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template || "classic";
-  const [layoutCount, setLayoutCount] = useState<1 | 2 | 3>(3);
+  const [layoutId, setLayoutId] = useState("E");
+  const layoutCount = PHOTO_LAYOUTS[layoutId].positions.length;
   const [photoFilter, setPhotoFilter] = useState<"original" | "mono" | "warm">("original");
   const [countdown, setCountdown] = useState<number | null>(null);
   const [capturing, setCapturing] = useState(false);
@@ -596,15 +608,17 @@ export function GuestPhotobooth({
           <section className="guest-welcome guest-layout-step">
             <p className="eyebrow">MAKE YOUR MEMORY</p>
             <h1>Choose your <em>layout.</em></h1>
-            <p>Pilih jumlah foto untuk satu frame. Geser untuk melihat pilihan lainnya.</p>
-            <div className="guest-layout-carousel">
-              {([1, 2, 3] as const).map((count) => (
-                <button type="button" key={count} className={`guest-layout-option ${layoutCount === count ? "is-selected" : ""}`} onClick={() => setLayoutCount(count)} aria-pressed={layoutCount === count}>
-                  <span className={`guest-layout-preview layout-count-${count}`}>
-                    {Array.from({ length: count }, (_, index) => <i key={index} />)}
+            <p>Pilih bentuk cetakan dan susunan foto favoritmu.</p>
+            <div className="guest-layout-gallery">
+              {(Object.entries(PHOTO_LAYOUTS) as [string, LayoutDefinition][]).map(([id, layout]) => (
+                <button type="button" key={id} className={`guest-layout-option ${layoutId === id ? "is-selected" : ""}`} onClick={() => setLayoutId(id)} aria-pressed={layoutId === id}>
+                  <span className={`layout-thumb layout-thumb-${layout.format} layout-thumb-${id.toLowerCase()}`}>
+                    <span className="layout-thumb-paper">
+                      {layout.positions.map((position, index) => <i key={index} style={{ left: `${position.x / layout.width * 100}%`, top: `${position.y / layout.height * 100}%`, width: `${position.w / layout.width * 100}%`, height: `${position.h / layout.height * 100}%` }} />)}
+                    </span>
                   </span>
-                  <strong>{count} {count === 1 ? "Photo" : "Photos"}</strong>
-                  <small>{layoutCount === count ? "Selected" : "Tap to select"}</small>
+                  <strong>Layout {id}</strong>
+                  <small>{layout.label}</small>
                 </button>
               ))}
             </div>
@@ -703,7 +717,7 @@ export function GuestPhotobooth({
               setBusy(true);
               setMessage("Menyusun kenanganmu…");
               try {
-                const framed = await composePhotoFrame(photos, event.couple_names, dateLabel, frameTemplate, layoutCount, photoFilter);
+                const framed = await composePhotoFrame(photos, event.couple_names, dateLabel, frameTemplate, layoutId, photoFilter);
                 setPhoto(framed);
                 setMessage("");
                 setStep("developing");
@@ -743,7 +757,7 @@ export function GuestPhotobooth({
             <img
               className="captured-photo framed-result"
               src={photo}
-              alt={`Your ${layoutCount}-photo wedding frame`}
+              alt={`Your Evermemory layout ${layoutId} wedding frame`}
             />
             <p className="frame-result-caption">Kenanganmu siap disimpan ke galeri privat pasangan.</p>
             <a className="button button-outline frame-download" href={photo} download={`evermemory-${event.slug}-memory.jpg`}>Download photo <Download size={15}/></a>

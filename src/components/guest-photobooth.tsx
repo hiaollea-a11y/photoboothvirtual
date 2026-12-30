@@ -135,7 +135,7 @@ async function composePhotoFrame(
 
   // Cream backing is visible in the narrow gutters between the three rows.
   ctx.fillStyle = "#f7f0e7";
-  ctx.fillRect(299,412,428,987);
+  ctx.fillRect(299,412,481,987);
   slots.forEach(slot => {
     const source = photos[slot.photoIndex] || photos[0];
     if (source) drawCover(source,slot.x,slot.y,slot.w,slot.h);
@@ -146,7 +146,7 @@ async function composePhotoFrame(
   // The blank burgundy strip above the footer is repeated to cover only the
   // central typography area while keeping the original corner florals intact.
   for (let y = 1460; y < 1810; y += 20) {
-    ctx.drawImage(overlay, 300, 1440, 480, 20, 300, y, 480, 20);
+    ctx.drawImage(overlay, 330, 1440, 420, 20, 330, y, 420, 20);
   }
 
   const names = coupleNames.trim().slice(0,48) || "Bride & Groom";
@@ -157,10 +157,10 @@ async function composePhotoFrame(
   ctx.shadowColor = "rgba(30, 8, 12, .18)";
   ctx.shadowBlur = 1;
   ctx.font = '500 64px Georgia, "Times New Roman", serif';
-  ctx.fillText(names, 540, 1600, 460);
+  ctx.fillText(names, 540, 1600, 400);
   ctx.shadowBlur = 0;
   ctx.font = "500 27px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(), 540, 1690, 450);
+  ctx.fillText(dateLabel.toUpperCase(), 540, 1690, 400);
   ctx.restore();
   return canvas.toDataURL("image/jpeg",0.94);
 }

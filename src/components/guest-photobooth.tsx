@@ -147,7 +147,7 @@ export function GuestPhotobooth({
   const recordDurationRef = useRef(0);
 
   const [step, setStep] = useState<
-    "welcome" | "name" | "frame" | "camera" | "result"
+    "welcome" | "name" | "frame" | "camera" | "developing" | "result"
   >("welcome");
   const [guest, setGuest] = useState("");
   const frameTemplate = event.settings?.frame_template || "classic";
@@ -301,7 +301,8 @@ export function GuestPhotobooth({
 
     stopCamera();
     setBusy(true);
-    setMessage("Menyusun tiga foto ke dalam frame…");
+    setMessage("");
+    setStep("developing");
     try {
       const framed = await composePhotoFrame(
         nextPhotos,
@@ -311,7 +312,8 @@ export function GuestPhotobooth({
         photoCount
       );
       setPhoto(framed);
-      setMessage("");
+      // Give the envelope/developing transition a moment before revealing the print.
+      await new Promise((resolve) => window.setTimeout(resolve, 1100));
       setStep("result");
     } catch {
       setCameraError("Frame gagal dibuat. Silakan ulangi sesi foto.");
@@ -687,9 +689,25 @@ export function GuestPhotobooth({
           </section>
         )}
 
+        {step === "developing" && (
+          <section className="guest-developing" aria-live="polite">
+            <div className="memory-envelope">
+              <div className="envelope-card">
+                <span className="envelope-monogram">{event.couple_names.split("&").map((part) => part.trim()[0]).join(" & ")}</span>
+                <span className="envelope-caption">A MEMORY FOR YOU</span>
+              </div>
+              <div className="envelope-flap" />
+              <div className="envelope-seal">♡</div>
+            </div>
+            <p className="eyebrow">A LITTLE MEMORY IS DEVELOPING</p>
+            <h1>Almost <em>there.</em></h1>
+            <p>Menyiapkan hasil fotomu dalam frame kenangan.</p>
+          </section>
+        )}
+
         {step === "result" && photo && (
           <section className="guest-welcome">
-            <p className="eyebrow">YOUR {photoCount}-PHOTO MEMORY</p>
+            <p className="eyebrow">A MEMORY TO KEEP · {photoCount} PHOTO{photoCount > 1 ? "S" : ""}</p>
 
             <h1>
               Lovely,

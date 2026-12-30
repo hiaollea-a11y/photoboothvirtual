@@ -568,7 +568,7 @@ export function GuestPhotobooth({
             <button
               className="button button-dark button-full"
               disabled={!guest.trim() || !consent}
-              onClick={() => setStep("frame")}
+              onClick={() => setStep("layout")}
             >
               Continue <ChevronRight size={17} />
             </button>

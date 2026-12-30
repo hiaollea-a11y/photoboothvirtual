@@ -55,7 +55,7 @@ async function composePhotoFrame(
   const layouts: Record<number, { x: number; y: number; w: number; h: number }[]> = {
     1: [{ x: 200, y: 300, w: 800, h: 1060 }],
     2: [{ x: 340, y: 270, w: 520, h: 650 }, { x: 340, y: 940, w: 520, h: 650 }],
-    3: [{ x: 440, y: 240, w: 320, h: 465 }, { x: 440, y: 720, w: 320, h: 465 }, { x: 440, y: 1200, w: 320, h: 465 }],
+    3: [{ x: 440, y: 260, w: 320, h: 465 }, { x: 440, y: 740, w: 320, h: 465 }, { x: 440, y: 1220, w: 320, h: 465 }],
   };
   const photoPositions = layouts[layoutCount] || layouts[3];
 
@@ -124,7 +124,7 @@ async function composePhotoFrame(
 
   ctx.fillStyle = style.ink;
   ctx.font = "600 19px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(), 1700 === 0 ? 600 : 600, 1700);
+  ctx.fillText(dateLabel.toUpperCase(), 600, 1710);
   ctx.fillStyle = style.accent;
   ctx.font = "16px Arial, sans-serif";
   ctx.fillText("MADE WITH LOVE · EVERMEMORY", 600, 1735);

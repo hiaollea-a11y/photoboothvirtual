@@ -30,15 +30,15 @@ type LayoutDefinition = {
 const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
   // Display order is intentional: 1 photo, 2 photos, then 3 photos.
   P: { label: "Portrait · single photo", format: "portrait", width: 1200, height: 1800, captureCount: 1, positions: [
-    {x:200,y:300,w:800,h:1060,photoIndex:0},
+    {x:205,y:340,w:790,h:990,photoIndex:0},
   ]},
   K: { label: "Portrait · two photos", format: "portrait", width: 1200, height: 1800, captureCount: 2, positions: [
-    {x:90,y:100,w:1020,h:700,photoIndex:0},{x:90,y:850,w:1020,h:700,photoIndex:1},
+    {x:125,y:430,w:445,h:620,photoIndex:0},{x:630,y:430,w:445,h:620,photoIndex:1},
   ]},
   A: { label: "Single strip · three photos", format: "strip", width: 600, height: 1800, captureCount: 3, positions: [
-    {x:105,y:205,w:390,h:380,photoIndex:0},
-    {x:105,y:615,w:390,h:380,photoIndex:1},
-    {x:105,y:1025,w:390,h:380,photoIndex:2},
+    {x:150,y:245,w:300,h:390,photoIndex:0},
+    {x:150,y:665,w:300,h:390,photoIndex:1},
+    {x:150,y:1085,w:300,h:390,photoIndex:2},
   ]},
 };
 
@@ -81,9 +81,37 @@ async function composePhotoFrame(
   ctx.lineWidth = 2;
   ctx.strokeRect(72, 72, canvas.width - 144, canvas.height - 144);
   ctx.globalAlpha = 1;
-  // Keep every line of copy inside the inner template border.
+  // Wedding-stationery ornamentation: corner flourishes, tiny floral rosettes and dividers.
+  const drawFlourish = (x: number, y: number, sx: number, sy: number) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sx, sy);
+    ctx.strokeStyle = style.accent;
+    ctx.lineWidth = Math.max(1.5, canvas.width * 0.002);
+    ctx.globalAlpha = 0.82;
+    ctx.beginPath();
+    ctx.moveTo(0, 34);
+    ctx.bezierCurveTo(0, 12, 12, 0, 34, 0);
+    ctx.bezierCurveTo(18, 4, 12, 16, 16, 24);
+    ctx.bezierCurveTo(22, 12, 32, 10, 42, 12);
+    ctx.moveTo(0, 34);
+    ctx.bezierCurveTo(12, 26, 24, 28, 30, 42);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(34, 0, 4, 0, Math.PI * 2);
+    ctx.arc(16, 24, 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  };
+  const inset = Math.max(82, canvas.width * 0.075);
+  drawFlourish(inset, inset, 1, 1);
+  drawFlourish(canvas.width - inset, inset, -1, 1);
+  drawFlourish(inset, canvas.height - inset, 1, -1);
+  drawFlourish(canvas.width - inset, canvas.height - inset, -1, -1);
+
+  // Typography is kept in dedicated header/footer zones for each print format.
   ctx.textAlign = "center";
-  const textMaxWidth = canvas.width - 190;
+  const textMaxWidth = canvas.width - Math.max(150, canvas.width * 0.22);
   const fitFont = (text: string, family: string, baseSize: number, minSize: number) => {
     let size = baseSize;
     while (size > minSize) {
@@ -97,35 +125,54 @@ async function composePhotoFrame(
   const dateText = dateLabel.toUpperCase();
   const namesText = coupleNames.trim().slice(0, 48);
   const footerText = "MADE WITH LOVE · EVERMEMORY";
+  const drawWeddingText = (titleY: number, dateY: number, namesY: number, footerY: number, scale: number) => {
+    ctx.fillStyle = style.accent;
+    ctx.font = `600 ${fitFont(titleText, "Arial, sans-serif", scale * 20, scale * 11)}px Arial, sans-serif`;
+    ctx.letterSpacing = `${Math.max(0.5, scale)}px`;
+    ctx.fillText(titleText, canvas.width / 2, titleY, textMaxWidth);
+    ctx.letterSpacing = "0px";
+    ctx.font = `600 ${fitFont(dateText, "Arial, sans-serif", scale * 14, scale * 8)}px Arial, sans-serif`;
+    ctx.fillText(dateText, canvas.width / 2, dateY, textMaxWidth);
+    ctx.fillStyle = style.ink;
+    ctx.font = `italic ${fitFont(namesText, "Georgia, serif", scale * 29, scale * 12)}px Georgia, serif`;
+    ctx.fillText(namesText, canvas.width / 2, namesY, textMaxWidth);
+    ctx.fillStyle = style.accent;
+    ctx.font = `${fitFont(footerText, "Arial, sans-serif", scale * 10, scale * 7)}px Arial, sans-serif`;
+    ctx.fillText(footerText, canvas.width / 2, footerY, textMaxWidth);
+  };
+
   if (layoutId === "A") {
-    ctx.fillStyle = style.accent;
-    ctx.font = `600 ${fitFont(titleText, "Arial, sans-serif", 20, 12)}px Arial, sans-serif`;
-    ctx.letterSpacing = "1px";
-    ctx.fillText(titleText, canvas.width / 2, 112, textMaxWidth);
-    ctx.letterSpacing = "0px";
-    ctx.font = `600 ${fitFont(dateText, "Arial, sans-serif", 15, 9)}px Arial, sans-serif`;
-    ctx.fillText(dateText, canvas.width / 2, 1550, textMaxWidth);
-    ctx.fillStyle = style.ink;
-    ctx.font = `italic ${fitFont(namesText, "Georgia, serif", 30, 14)}px Georgia, serif`;
-    ctx.fillText(namesText, canvas.width / 2, 1605, textMaxWidth);
-    ctx.fillStyle = style.accent;
-    ctx.font = `${fitFont(footerText, "Arial, sans-serif", 11, 8)}px Arial, sans-serif`;
-    ctx.fillText(footerText, canvas.width / 2, 1660, textMaxWidth);
+    drawWeddingText(130, 1540, 1590, 1640, 1);
+    ctx.strokeStyle = style.accent;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(190, 1510);
+    ctx.lineTo(410, 1510);
+    ctx.moveTo(190, 1680);
+    ctx.lineTo(410, 1680);
+    ctx.stroke();
+  } else if (layoutId === "K") {
+    drawWeddingText(205, 270, 315, 355, 1.45);
+    ctx.strokeStyle = style.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(330, 385);
+    ctx.lineTo(870, 385);
+    ctx.moveTo(330, 1190);
+    ctx.lineTo(870, 1190);
+    ctx.stroke();
+    drawFlourish(330, 385, 0.55, 0.55);
+    drawFlourish(870, 385, -0.55, 0.55);
   } else {
-    const titleSize = fitFont(titleText, "Arial, sans-serif", Math.max(12, Math.min(20, canvas.width * .018)), 10);
-    ctx.fillStyle = style.accent;
-    ctx.font = `600 ${titleSize}px Arial, sans-serif`;
-    ctx.letterSpacing = "1px";
-    ctx.fillText(titleText, canvas.width / 2, canvas.height - 185, textMaxWidth);
-    ctx.letterSpacing = "0px";
-    ctx.font = `600 ${fitFont(dateText, "Arial, sans-serif", Math.max(10, Math.min(17, canvas.width * .014)), 9)}px Arial, sans-serif`;
-    ctx.fillText(dateText, canvas.width / 2, canvas.height - 150, textMaxWidth);
-    ctx.fillStyle = style.ink;
-    ctx.font = `italic ${fitFont(namesText, "Georgia, serif", Math.max(20, Math.min(48, canvas.width * .04)), 13)}px Georgia, serif`;
-    ctx.fillText(namesText, canvas.width / 2, canvas.height - 115, textMaxWidth);
-    ctx.fillStyle = style.accent;
-    ctx.font = `${fitFont(footerText, "Arial, sans-serif", Math.max(9, Math.min(14, canvas.width * .012)), 8)}px Arial, sans-serif`;
-    ctx.fillText(footerText, canvas.width / 2, canvas.height - 80, textMaxWidth);
+    drawWeddingText(180, 1450, 1510, 1580, 1.7);
+    ctx.strokeStyle = style.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(330, 1390);
+    ctx.lineTo(870, 1390);
+    ctx.stroke();
+    drawFlourish(330, 1390, 0.6, 0.6);
+    drawFlourish(870, 1390, -0.6, 0.6);
   }
 
   photoPositions.forEach(({ x, y, w: photoW, h: photoH, photoIndex }) => {

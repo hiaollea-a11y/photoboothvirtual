@@ -24,10 +24,10 @@ const FRAME_STYLES = {
 
 type LayoutDefinition = { label: string; format: "strip" | "landscape" | "portrait"; width: number; height: number; positions: { x: number; y: number; w: number; h: number }[]; };
 const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
-  A: { label: "Strip · 6 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:90,w:220,h:475},{x:342,y:90,w:220,h:475},{x:38,y:662,w:220,h:475},{x:342,y:662,w:220,h:475},{x:38,y:1234,w:220,h:475},{x:342,y:1234,w:220,h:475} ] },
-  B: { label: "Strip · 6 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:125,w:220,h:465},{x:342,y:125,w:220,h:465},{x:38,y:665,w:220,h:465},{x:342,y:665,w:220,h:465},{x:38,y:1205,w:220,h:465},{x:342,y:1205,w:220,h:465} ] },
-  C: { label: "Strip · 8 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:75,w:220,h:380},{x:342,y:75,w:220,h:380},{x:38,y:485,w:220,h:380},{x:342,y:485,w:220,h:380},{x:38,y:895,w:220,h:380},{x:342,y:895,w:220,h:380},{x:38,y:1305,w:220,h:380},{x:342,y:1305,w:220,h:380} ] },
-  D: { label: "Strip · 8 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:105,w:220,h:375},{x:342,y:105,w:220,h:375},{x:38,y:510,w:220,h:375},{x:342,y:510,w:220,h:375},{x:38,y:915,w:220,h:375},{x:342,y:915,w:220,h:375},{x:38,y:1320,w:220,h:375},{x:342,y:1320,w:220,h:375} ] },
+  A: { label: "Strip · 6 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:90,w:220,h:475},{x:342,y:90,w:220,h:475},{x:38,y:662,w:220,h:475},{x:342,y:662,w:220,h:475},{x:38,y:1200,w:220,h:400},{x:342,y:1200,w:220,h:400} ] },
+  B: { label: "Strip · 6 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:125,w:220,h:465},{x:342,y:125,w:220,h:465},{x:38,y:665,w:220,h:465},{x:342,y:665,w:220,h:465},{x:38,y:1190,w:220,h:400},{x:342,y:1190,w:220,h:400} ] },
+  C: { label: "Strip · 8 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:75,w:220,h:380},{x:342,y:75,w:220,h:380},{x:38,y:485,w:220,h:380},{x:342,y:485,w:220,h:380},{x:38,y:895,w:220,h:380},{x:342,y:895,w:220,h:380},{x:38,y:1190,w:220,h:390},{x:342,y:1190,w:220,h:390} ] },
+  D: { label: "Strip · 8 poses", format: "strip", width: 600, height: 1800, positions: [ {x:38,y:105,w:220,h:375},{x:342,y:105,w:220,h:375},{x:38,y:510,w:220,h:375},{x:342,y:510,w:220,h:375},{x:38,y:915,w:220,h:375},{x:342,y:915,w:220,h:375},{x:38,y:1190,w:220,h:390},{x:342,y:1190,w:220,h:390} ] },
   E: { label: "4R · 4 poses", format: "landscape", width: 1800, height: 1200, positions: [ {x:70,y:75,w:950,h:650},{x:70,y:755,w:520,h:365},{x:610,y:755,w:520,h:365},{x:1150,y:755,w:580,h:365} ] },
   F: { label: "4R · 4 poses", format: "landscape", width: 1800, height: 1200, positions: [ {x:70,y:70,w:810,h:490},{x:920,y:70,w:810,h:490},{x:70,y:590,w:810,h:540},{x:920,y:590,w:810,h:540} ] },
   G: { label: "4R · 3 poses", format: "landscape", width: 1800, height: 1200, positions: [ {x:70,y:70,w:810,h:490},{x:70,y:590,w:810,h:540},{x:920,y:70,w:810,h:1060} ] },
@@ -94,20 +94,21 @@ async function composePhotoFrame(
   ornament(92, 92, 1, 1); ornament(canvas.width - 92, 92, -1, 1);
   ornament(92, canvas.height - 92, 1, -1); ornament(canvas.width - 92, canvas.height - 92, -1, -1);
 
+  // Keep branding in a dedicated footer band so it never covers a photo window.
   ctx.textAlign = "center";
   ctx.fillStyle = style.accent;
-  ctx.font = "600 20px Arial, sans-serif";
-  ctx.letterSpacing = "4px";
-  ctx.fillText(style.title, canvas.width / 2, 135);
+  ctx.font = `600 ${Math.max(12, Math.min(20, canvas.width * .018))}px Arial, sans-serif`;
+  ctx.letterSpacing = "2px";
+  ctx.fillText(style.title, canvas.width / 2, canvas.height - 142);
   ctx.letterSpacing = "0px";
   ctx.fillStyle = style.ink;
-  ctx.font = "italic 52px Georgia, serif";
-  ctx.fillText(coupleNames.slice(0, 48), canvas.width / 2, 218);
-  ctx.strokeStyle = style.accent;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(canvas.width * .34, 245); ctx.lineTo(canvas.width * .66, 245); ctx.stroke();
+  ctx.font = `italic ${Math.max(20, Math.min(48, canvas.width * .04))}px Georgia, serif`;
+  ctx.fillText(coupleNames.slice(0, 48), canvas.width / 2, canvas.height - 105);
   ctx.fillStyle = style.accent;
-  ctx.beginPath(); ctx.moveTo(canvas.width / 2, 237); ctx.lineTo(canvas.width / 2 + 8, 245); ctx.lineTo(canvas.width / 2, 253); ctx.lineTo(canvas.width / 2 - 8, 245); ctx.closePath(); ctx.fill();
+  ctx.font = `600 ${Math.max(10, Math.min(17, canvas.width * .014))}px Arial, sans-serif`;
+  ctx.fillText(dateLabel.toUpperCase(), canvas.width / 2, canvas.height - 72);
+  ctx.font = `${Math.max(9, Math.min(14, canvas.width * .012))}px Arial, sans-serif`;
+  ctx.fillText("MADE WITH LOVE · EVERMEMORY", canvas.width / 2, canvas.height - 48);
 
   images.forEach((image, index) => {
     const { x, y, w: photoW, h: photoH } = photoPositions[index];

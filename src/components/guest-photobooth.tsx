@@ -50,19 +50,11 @@ async function composePhotoFrame(
   ctx.lineWidth = 3;
   ctx.strokeRect(50, 50, 1100, 1700);
 
-  ctx.textAlign = "center";
-  ctx.fillStyle = style.accent;
-  ctx.font = "600 21px Arial, sans-serif";
-  ctx.fillText(style.title, 600, 125);
-  ctx.fillStyle = style.ink;
-  ctx.font = "italic 48px Georgia, serif";
-  ctx.fillText(coupleNames.slice(0, 48), 600, 215);
-
-  // 4R portrait print format (4 x 6 inches, 2:3). Photo windows are stacked vertically.
+  // 4R portrait print format (4 x 6 inches, 2:3). Keep all copy clear of photo windows.
   const layouts: Record<number, { x: number; y: number; w: number; h: number }[]> = {
-    1: [{ x: 250, y: 320, w: 700, h: 1050 }],
-    2: [{ x: 390, y: 290, w: 420, h: 630 }, { x: 390, y: 944, w: 420, h: 630 }],
-    3: [{ x: 450, y: 205, w: 300, h: 450 }, { x: 450, y: 673, w: 300, h: 450 }, { x: 450, y: 1141, w: 300, h: 450 }],
+    1: [{ x: 250, y: 300, w: 700, h: 1050 }],
+    2: [{ x: 390, y: 300, w: 420, h: 630 }, { x: 390, y: 950, w: 420, h: 630 }],
+    3: [{ x: 465, y: 285, w: 270, h: 405 }, { x: 465, y: 708, w: 270, h: 405 }, { x: 465, y: 1131, w: 270, h: 405 }],
   };
   const photoPositions = layouts[layoutCount] || layouts[3];
 
@@ -127,18 +119,14 @@ async function composePhotoFrame(
     ctx.drawImage(image, sx, sy, sw, sh, x, y, photoW, photoH);
     ctx.restore();
 
-    ctx.fillStyle = style.accent;
-    ctx.font = "17px Arial, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`0${index + 1}`, x + photoW / 2, y + photoH + 27);
   });
 
   ctx.fillStyle = style.ink;
   ctx.font = "600 19px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(), 600, 1590);
+  ctx.fillText(dateLabel.toUpperCase(), 600, 1615);
   ctx.fillStyle = style.accent;
   ctx.font = "16px Arial, sans-serif";
-  ctx.fillText("MADE WITH LOVE · EVERMEMORY", 600, 1640);
+  ctx.fillText("MADE WITH LOVE · EVERMEMORY", 600, 1660);
 
   return canvas.toDataURL("image/jpeg", 0.9);
 }

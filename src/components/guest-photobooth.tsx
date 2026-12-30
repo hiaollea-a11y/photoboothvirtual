@@ -139,7 +139,7 @@ async function composePhotoFrame(
   // The blank burgundy strip above the footer is repeated to cover only the
   // central typography area while keeping the original corner florals intact.
   for (let y = 1460; y < 1810; y += 48) {
-    ctx.drawImage(frame, 245, 1400, 590, 48, 245, y, 590, 48);
+    ctx.drawImage(overlay, 245, 1400, 590, 48, 245, y, 590, 48);
   }
 
   const names = coupleNames.trim().slice(0,48) || "Bride & Groom";

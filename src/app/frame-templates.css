@@ -60,3 +60,14 @@
 .layout-count-2 i{height:72%;max-height:112px}
 .layout-count-3 i{height:54%;max-height:84px}
 @media(max-width:380px){.guest-layout-option{flex-basis:76%}.guest-layout-preview{height:165px}}
+
+/* Vertical photo layouts and premium 4R photobooth print preview */
+.guest-layout-preview{height:210px;position:relative;flex-direction:column;gap:5px;padding:12px 0;background:linear-gradient(135deg,#e9e0d5,#d8c9b9);border:1px solid #bda993;box-shadow:inset 0 0 0 5px #f8f4ee,inset 0 0 0 6px #bda993}
+.guest-layout-preview:before,.guest-layout-preview:after{content:"";position:absolute;left:12px;right:12px;height:1px;background:#a88b72;opacity:.7}
+.guest-layout-preview:before{top:7px}.guest-layout-preview:after{bottom:7px}
+.guest-layout-preview i{height:auto;width:42%;max-width:94px;max-height:none;flex:1;min-height:0;aspect-ratio:2/3;background:linear-gradient(145deg,#d8c9b9,#8d7569 55%,#e8d9c8);border:2px solid #fffdf8;box-shadow:0 2px 6px #00000020}
+.guest-layout-preview.layout-count-1 i{width:48%;max-width:105px}
+.guest-layout-preview.layout-count-2 i{width:42%;height:auto;max-height:none}
+.guest-layout-preview.layout-count-3 i{width:36%;height:auto;max-height:none}
+.guest-layout-option{background:linear-gradient(180deg,#fffefa,#f4eee7);border-color:#d9cabb}
+.guest-layout-option.is-selected{border-color:var(--burgundy);background:#fffaf4;box-shadow:0 0 0 1px var(--burgundy),0 8px 22px #4b263012}

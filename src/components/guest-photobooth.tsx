@@ -25,7 +25,8 @@ async function composePhotoFrame(
   photoSources: string[],
   coupleNames: string,
   dateLabel: string,
-  template: keyof typeof FRAME_STYLES
+  template: keyof typeof FRAME_STYLES,
+  photoCount: 1 | 2 | 3
 ): Promise<string> {
   const style = FRAME_STYLES[template] || FRAME_STYLES.classic;
   const images = await Promise.all(photoSources.map((source) => new Promise<HTMLImageElement>((resolve, reject) => {
@@ -36,35 +37,43 @@ async function composePhotoFrame(
   })));
 
   const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = 1920;
+  // Standard 4×6 inch portrait print ratio (2:3), at 300 DPI.
+  canvas.width = 1200;
+  canvas.height = 1800;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
 
   ctx.fillStyle = style.background;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = style.paper;
-  ctx.fillRect(34, 34, 1012, 1852);
+  ctx.fillRect(34, 34, 1132, 1732);
   ctx.strokeStyle = style.border;
   ctx.lineWidth = 3;
-  ctx.strokeRect(50, 50, 980, 1820);
+  ctx.strokeRect(50, 50, 1100, 1700);
 
   ctx.textAlign = "center";
   ctx.fillStyle = style.accent;
-  ctx.font = "600 21px Arial, sans-serif";
-  ctx.fillText(style.title, 540, 145);
+  ctx.font = "600 22px Arial, sans-serif";
+  ctx.fillText(style.title, 600, 145);
   ctx.fillStyle = style.ink;
   ctx.font = "italic 48px Georgia, serif";
-  ctx.fillText(coupleNames.slice(0, 48), 540, 235);
+  ctx.fillText(coupleNames.slice(0, 48), 600, 235);
 
-  // 9:16 portrait frame: three photos stacked vertically, one per row.
-  const photoW = 840;
-  const photoH = 390;
-  const photoPositions = [
-    { x: 120, y: 320 },
-    { x: 120, y: 770 },
-    { x: 120, y: 1220 },
-  ];
+  // Every captured image is 2:3 portrait. Keep each print slot at the
+  // same ratio so the final 4×6 output never turns the photos landscape.
+  const slotSizes = {
+    1: { width: 760, height: 1140, gap: 0 },
+    2: { width: 430, height: 645, gap: 42 },
+    3: { width: 300, height: 450, gap: 25 },
+  } as const;
+  const { width: photoW, height: photoH, gap } = slotSizes[photoCount];
+  const totalW = photoCount * photoW + (photoCount - 1) * gap;
+  const startX = (canvas.width - totalW) / 2;
+  const photoY = photoCount === 1 ? 340 : photoCount === 2 ? 590 : 690;
+  const photoPositions = Array.from({ length: photoCount }, (_, index) => ({
+    x: startX + index * (photoW + gap),
+    y: photoY,
+  }));
 
   images.forEach((image, index) => {
     const { x, y } = photoPositions[index];
@@ -92,15 +101,15 @@ async function composePhotoFrame(
     ctx.fillStyle = style.accent;
     ctx.font = "17px Arial, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(`0${index + 1}`, 540, y + photoH + 27);
+    ctx.fillText(`0${index + 1}`, x + photoW / 2, y + photoH + 27);
   });
 
   ctx.fillStyle = style.ink;
   ctx.font = "600 19px Arial, sans-serif";
-  ctx.fillText(dateLabel.toUpperCase(), 540, 1665);
+  ctx.fillText(dateLabel.toUpperCase(), 600, 1585);
   ctx.fillStyle = style.accent;
   ctx.font = "16px Arial, sans-serif";
-  ctx.fillText("MADE WITH LOVE · EVERMEMORY", 540, 1715);
+  ctx.fillText("MADE WITH LOVE · EVERMEMORY", 600, 1640);
 
   return canvas.toDataURL("image/jpeg", 0.9);
 }
@@ -141,7 +150,8 @@ export function GuestPhotobooth({
     "welcome" | "name" | "frame" | "camera" | "result"
   >("welcome");
   const [guest, setGuest] = useState("");
-  const [frameTemplate, setFrameTemplate] = useState<keyof typeof FRAME_STYLES>(event.settings?.frame_template || "classic");
+  const frameTemplate = event.settings?.frame_template || "classic";
+  const [photoCount, setPhotoCount] = useState<1 | 2 | 3>(3);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -257,8 +267,9 @@ export function GuestPhotobooth({
       return;
     }
 
-    const width = 900;
-    const height = 1125;
+    // Capture in the same 2:3 portrait ratio as a standard 4×6 print.
+    const width = 1200;
+    const height = 1800;
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d");
@@ -286,7 +297,7 @@ export function GuestPhotobooth({
     setPhotos(nextPhotos);
     setCameraError("");
 
-    if (nextPhotos.length < 3) return;
+    if (nextPhotos.length < photoCount) return;
 
     stopCamera();
     setBusy(true);
@@ -296,7 +307,8 @@ export function GuestPhotobooth({
         nextPhotos,
         event.couple_names,
         dateLabel,
-        frameTemplate
+        frameTemplate,
+        photoCount
       );
       setPhoto(framed);
       setMessage("");
@@ -579,19 +591,28 @@ export function GuestPhotobooth({
 
         {step === "frame" && (
           <section className="guest-welcome guest-frame-step">
-            <p className="eyebrow">MAKE IT YOUR OWN</p>
-            <h1>Choose your <em>frame.</em></h1>
-            <p>Pilih tampilan kenangan yang paling kamu suka sebelum mengambil foto.</p>
-            <div className="guest-frame-grid">
-              {(Object.keys(FRAME_STYLES) as Array<keyof typeof FRAME_STYLES>).map((key) => (
-                <button type="button" key={key} className={`guest-frame-option ${frameTemplate === key ? "is-selected" : ""}`} onClick={() => setFrameTemplate(key)} aria-pressed={frameTemplate === key}>
-                  <span className={`frame-template-preview frame-${key}`}><i/><i/><i/><b>{event.couple_names}</b></span>
-                  <span><strong>{({ classic: "Classic Film", editorial: "Soft Editorial", botanical: "Botanical Garden", burgundy: "Burgundy Romance", mono: "Modern Monochrome" })[key]}</strong><small>{frameTemplate === key ? "Selected frame" : "Tap to select"}</small></span>
-                  {frameTemplate === key && <span className="guest-frame-check">✓</span>}
+            <p className="eyebrow">PERSONALIZE YOUR PRINT</p>
+            <h1>How many <em>photos?</em></h1>
+            <p>Desain frame tetap mengikuti konsep acara. Pilih jumlah foto yang ingin kamu masukkan.</p>
+            <div className="guest-layout-carousel" role="group" aria-label="Pilih jumlah foto">
+              {([1, 2, 3] as const).map((count) => (
+                <button
+                  type="button"
+                  key={count}
+                  className={`guest-layout-option ${photoCount === count ? "is-selected" : ""}`}
+                  onClick={() => setPhotoCount(count)}
+                  aria-pressed={photoCount === count}
+                >
+                  <span className={`guest-layout-preview layout-count-${count}`}>
+                    {Array.from({ length: count }, (_, index) => <i key={index} />)}
+                  </span>
+                  <strong>{count} {count === 1 ? "Photo" : "Photos"}</strong>
+                  <small>{photoCount === count ? "Dipilih" : "Pilih layout"}</small>
                 </button>
               ))}
             </div>
-            <button className="button button-dark button-full" onClick={startCamera}>Use this frame <ChevronRight size={17}/></button>
+            <p className="guest-layout-note">Ukuran cetak 4 × 6 inci · Portrait 2:3</p>
+            <button className="button button-dark button-full" onClick={startCamera}>Lanjut ke kamera <ChevronRight size={17}/></button>
             <button className="text-link" onClick={() => setStep("name")}>Back</button>
           </section>
         )}
@@ -599,7 +620,7 @@ export function GuestPhotobooth({
         {step === "camera" && (
           <section className="guest-camera">
             <p className="eyebrow">
-              A MOMENT WITH {guest.toUpperCase()} · PHOTO {photos.length + 1} OF 3
+              A MOMENT WITH {guest.toUpperCase()} · PHOTO {photos.length + 1} OF {photoCount}
             </p>
 
             <h1>
@@ -641,9 +662,11 @@ export function GuestPhotobooth({
               {countdown !== null ? <span className="camera-countdown">{countdown}</span> : <Camera size={23} />}
             </button>
 
-            <div className="photo-progress" aria-label={`${photos.length} dari 3 foto diambil`}><i className={photos.length > 0 ? "is-done" : ""}/><i className={photos.length > 1 ? "is-done" : ""}/><i className={photos.length > 2 ? "is-done" : ""}/></div>
+            <div className="photo-progress" aria-label={`${photos.length} dari ${photoCount} foto diambil`}>
+              {Array.from({ length: photoCount }, (_, index) => <i key={index} className={photos.length > index ? "is-done" : ""} />)}
+            </div>
             <p className="muted">
-              {photos.length === 0 ? "Ambil foto pertama." : photos.length === 1 ? "Bagus! Sekarang ambil foto kedua." : "Satu foto lagi untuk melengkapi frame."}
+              {photos.length === 0 ? "Ambil foto pertama." : photos.length < photoCount ? `Bagus! Sekarang ambil foto ke-${photos.length + 1}.` : "Menyiapkan hasil fotomu…"}
             </p>
             {message && <p className="guest-feedback">{message}</p> }
 
@@ -666,7 +689,7 @@ export function GuestPhotobooth({
 
         {step === "result" && photo && (
           <section className="guest-welcome">
-            <p className="eyebrow">YOUR THREE-PHOTO MEMORY</p>
+            <p className="eyebrow">YOUR {photoCount}-PHOTO MEMORY</p>
 
             <h1>
               Lovely,
@@ -679,7 +702,7 @@ export function GuestPhotobooth({
               src={photo}
               alt="Your three-photo wedding frame"
             />
-            <p className="frame-result-caption">Tiga momen, satu frame. Siap disimpan ke galeri privat pasangan.</p>
+            <p className="frame-result-caption">{photoCount} {photoCount === 1 ? "momen" : "momen"} dalam satu frame cetak 4 × 6 inci. Siap disimpan ke galeri privat pasangan.</p>
             {!saved && <button className="text-link frame-retake" onClick={() => { setPhoto(null); setPhotos([]); setMessage(""); startCamera(); }}><RefreshCw size={14}/> Ambil ulang 3 foto</button> }
 
             <label className="consent-line">

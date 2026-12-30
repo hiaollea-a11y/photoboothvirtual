@@ -1,0 +1,30 @@
+name: Vendor original Canva frame asset
+on:
+  push:
+    branches:
+      - feat/original-canva-frame
+    paths:
+      - .github/workflows/vendor-canva-frame.yml
+permissions:
+  contents: write
+jobs:
+  vendor-frame:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/original-canva-frame
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download original artwork
+        env:
+          FRAME_URL: "https://media.canva.com/v2/document-image/hash:1769074137/height:596/id:DAHfK3TiEdE/type:B/width:335?brand=BAHCdsAggZI&csig=AAAAAAAAAAAAAAAAAAAAAJg4JrPQpsi0Q2UPWaVwcTO8avtWPbGH-SnWjeSFdySs&exp=1798623840&fallback=https%3A%2F%2Fs3.amazonaws.com%2Fstatic.canva.com%2Fdefault_thumbnail.gif%3FX-Amz-Algorithm%3DAWS4-HMAC-SHA256%26X-Amz-Credential%3DAKIAQYCGKMUH3A453UCI%252F20261229%252Fus-east-1%252Fs3%252Faws4_request%26X-Amz-Date%3D20261229T192734Z%26X-Amz-Expires%3D52429%26X-Amz-Signature%3Dafd39c010289d5718026dafe912fc01004467df90d9dda5945410297a768f9a4%26X-Amz-SignedHeaders%3Dhost%26response-expires=Wed%252C%252030%2520Dec%25202026%252010%253A01%253A23%2520GMT&fallbackstale=T&osig=AAAAAAAAAAAAAAAAAAAAAPJCJvCs79HP0O7pfRpQ_cKorTkwNEeAuFdJ7_UpkMQ4&page=1&signed=brand%2Cfallback%2Cfallbackstale%2Cpage%2Cversion&signer=document-rpc&version=17"
+        run: |
+          mkdir -p public/frames
+          curl --fail --location --silent --show-error "$FRAME_URL" -o public/frames/original-canva-wedding-frame.avif
+          test "$(file -b public/frames/original-canva-wedding-frame.avif | grep -c 'AVIF')" -eq 1
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/frames/original-canva-wedding-frame.avif
+          git rm .github/workflows/vendor-canva-frame.yml
+          git commit -m "Vendor original Canva frame artwork"
+          git push origin HEAD:feat/original-canva-frame

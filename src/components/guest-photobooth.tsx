@@ -28,17 +28,16 @@ type LayoutDefinition = {
   positions: { x: number; y: number; w: number; h: number; photoIndex: number }[];
 };
 const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
-  // Layouts follow the supplied Maroon / Rose Gold wedding frame.
-  P: { label: "Portrait · single photo", format: "portrait", width: 1200, height: 1800, captureCount: 1, positions: [
-    {x:285,y:500,w:630,h:700,photoIndex:0},
+  P: { label: "Portrait · single photo", format: "portrait", width: 1080, height: 1920, captureCount: 1, positions: [
+    {x:299,y:412,w:428,h:987,photoIndex:0},
   ]},
-  K: { label: "Wedding frame · two photos", format: "portrait", width: 1200, height: 1800, captureCount: 2, positions: [
-    {x:285,y:455,w:630,h:340,photoIndex:0},{x:285,y:820,w:630,h:340,photoIndex:1},
+  K: { label: "Wedding frame · two photos", format: "portrait", width: 1080, height: 1920, captureCount: 2, positions: [
+    {x:299,y:412,w:428,h:483,photoIndex:0},{x:299,y:915,w:428,h:484,photoIndex:1},
   ]},
-  A: { label: "Wedding frame · three photos", format: "portrait", width: 1200, height: 1800, captureCount: 3, positions: [
-    {x:285,y:420,w:630,h:225,photoIndex:0},
-    {x:285,y:660,w:630,h:225,photoIndex:1},
-    {x:285,y:900,w:630,h:225,photoIndex:2},
+  A: { label: "Wedding frame · three photos", format: "portrait", width: 1080, height: 1920, captureCount: 3, positions: [
+    {x:299,y:412,w:428,h:237,photoIndex:0},
+    {x:299,y:658,w:428,h:237,photoIndex:1},
+    {x:299,y:915,w:428,h:484,photoIndex:2},
   ]},
 };
 

@@ -76,8 +76,7 @@ async function composePhotoFrame(
   // The two printable photo windows are x=299..727, y=412..895 and y=915..1399.
   const slotsByLayout: Record<string, {x:number;y:number;w:number;h:number;photoIndex:number}[]> = {
     P: [
-      {x:299,y:412,w:428,h:483,photoIndex:0},
-      {x:299,y:915,w:428,h:484,photoIndex:0},
+      {x:299,y:412,w:428,h:987,photoIndex:0},
     ],
     K: [
       {x:299,y:412,w:428,h:483,photoIndex:0},

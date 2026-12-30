@@ -27,7 +27,8 @@ async function composePhotoFrame(
   coupleNames: string,
   dateLabel: string,
   template: keyof typeof FRAME_STYLES,
-  layoutCount: number
+  layoutCount: number,
+  photoFilter: "original" | "mono" | "warm"
 ): Promise<string> {
   const style = FRAME_STYLES[template] || FRAME_STYLES.classic;
   const images = await Promise.all(photoSources.map((source) => new Promise<HTMLImageElement>((resolve, reject) => {
@@ -117,7 +118,9 @@ async function composePhotoFrame(
     ctx.beginPath();
     ctx.rect(x, y, photoW, photoH);
     ctx.clip();
+    ctx.filter = photoFilter === "mono" ? "grayscale(1)" : photoFilter === "warm" ? "sepia(.22) saturate(1.12) contrast(1.03)" : "none";
     ctx.drawImage(image, sx, sy, sw, sh, x, y, photoW, photoH);
+    ctx.filter = "none";
     ctx.restore();
 
   });
@@ -165,11 +168,12 @@ export function GuestPhotobooth({
   const recordDurationRef = useRef(0);
 
   const [step, setStep] = useState<
-    "welcome" | "name" | "layout" | "camera" | "developing" | "result"
+    "welcome" | "name" | "layout" | "camera" | "review" | "developing" | "result"
   >("welcome");
   const [guest, setGuest] = useState("");
   const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template || "classic";
   const [layoutCount, setLayoutCount] = useState<1 | 2 | 3>(3);
+  const [photoFilter, setPhotoFilter] = useState<"original" | "mono" | "warm">("original");
   const [countdown, setCountdown] = useState<number | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -317,27 +321,8 @@ export function GuestPhotobooth({
     if (nextPhotos.length < layoutCount) return;
 
     stopCamera();
-    setBusy(true);
-    setMessage("Menyusun foto ke dalam frame…");
-    try {
-      const framed = await composePhotoFrame(
-        nextPhotos,
-        event.couple_names,
-        dateLabel,
-        frameTemplate,
-        layoutCount
-      );
-      setPhoto(framed);
-      setMessage("");
-      setStep("developing");
-      window.setTimeout(() => setStep("result"), 1750);
-    } catch {
-      setCameraError("Frame gagal dibuat. Silakan ulangi sesi foto.");
-      setPhotos([]);
-      setStep("name");
-    } finally {
-      setBusy(false);
-    }
+    setStep("review");
+    setMessage("");
   }
 
   async function savePhoto() {
@@ -693,6 +678,43 @@ export function GuestPhotobooth({
             >
               <RefreshCw size={14} /> Back
             </button>
+          </section>
+        )}
+
+        {step === "review" && (
+          <section className="guest-welcome guest-review-step">
+            <p className="eyebrow">YOUR MOMENT, YOUR STYLE</p>
+            <h1>Looking <em>lovely.</em></h1>
+            <p>Periksa hasil jepretanmu, lalu pilih nuansa foto sebelum disusun ke dalam frame.</p>
+            <div className="review-photo-grid">
+              {photos.map((source, index) => (
+                <div className="review-photo" key={index}>
+                  <img src={source} alt={`Photo ${index + 1}`} className={`filter-${photoFilter}`} />
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                </div>
+              ))}
+            </div>
+            <div className="photo-filter-options" aria-label="Photo filters">
+              <button type="button" className={photoFilter === "original" ? "is-selected" : ""} onClick={() => setPhotoFilter("original")}><i className="filter-swatch filter-original"/>Original</button>
+              <button type="button" className={photoFilter === "mono" ? "is-selected" : ""} onClick={() => setPhotoFilter("mono")}><i className="filter-swatch filter-mono"/>Black &amp; White</button>
+              <button type="button" className={photoFilter === "warm" ? "is-selected" : ""} onClick={() => setPhotoFilter("warm")}><i className="filter-swatch filter-warm"/>Warm</button>
+            </div>
+            <button className="button button-dark button-full" disabled={busy} onClick={async () => {
+              setBusy(true);
+              setMessage("Menyusun kenanganmu…");
+              try {
+                const framed = await composePhotoFrame(photos, event.couple_names, dateLabel, frameTemplate, layoutCount, photoFilter);
+                setPhoto(framed);
+                setMessage("");
+                setStep("developing");
+                window.setTimeout(() => setStep("result"), 1750);
+              } catch {
+                setMessage("Frame gagal dibuat. Coba ulangi sesi foto.");
+              } finally {
+                setBusy(false);
+              }
+            }}>{busy ? "Menyusun…" : "Create my memory"} <ChevronRight size={17}/></button>
+            <button className="text-link" onClick={() => { setPhotos([]); setPhoto(null); setPhotoFilter("original"); startCamera(); }}><RefreshCw size={14}/> Retake photos</button>
           </section>
         )}
 

@@ -75,90 +75,75 @@ async function composePhotoFrame(
 
   const photoPositions = layout.positions;
 
-  // Decorative wedding stationery details: double keyline, corner ornaments and fine separators.
-  ctx.strokeStyle = style.accent;
-  ctx.globalAlpha = 0.72;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(72, 72, canvas.width - 144, canvas.height - 144);
-  ctx.globalAlpha = 1;
-  // Wedding-stationery ornamentation: corner flourishes, tiny floral rosettes and dividers.
-  const drawFlourish = (x: number, y: number, sx: number, sy: number) => {
+  // Javanese wedding ornament: a restrained gunungan silhouette in the clear header zone.
+  // All ornament strokes stay outside photo and typography safe areas.
+  const drawGunungan = (cx: number, top: number, width: number, height: number) => {
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(sx, sy);
-    ctx.strokeStyle = style.accent;
-    ctx.lineWidth = Math.max(1.5, canvas.width * 0.002);
-    ctx.globalAlpha = 0.82;
-    ctx.beginPath();
-    ctx.moveTo(0, 34);
-    ctx.bezierCurveTo(0, 12, 12, 0, 34, 0);
-    ctx.bezierCurveTo(18, 4, 12, 16, 16, 24);
-    ctx.bezierCurveTo(22, 12, 32, 10, 42, 12);
-    ctx.moveTo(0, 34);
-    ctx.bezierCurveTo(12, 26, 24, 28, 30, 42);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(34, 0, 4, 0, Math.PI * 2);
-    ctx.arc(16, 24, 3, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  };
-  const inset = Math.max(82, canvas.width * 0.075);
-  drawFlourish(inset, inset, 1, 1);
-  drawFlourish(canvas.width - inset, inset, -1, 1);
-  drawFlourish(inset, canvas.height - inset, 1, -1);
-  drawFlourish(canvas.width - inset, canvas.height - inset, -1, -1);
-
-  // Layered wedding stationery details: floral medallions, leafy sprays and fine double rules.
-  const drawRosette = (cx: number, cy: number, radius: number) => {
-    ctx.save();
+    ctx.translate(cx, top);
     ctx.strokeStyle = style.accent;
     ctx.fillStyle = style.accent;
+    ctx.lineWidth = Math.max(1.5, canvas.width * 0.0022);
     ctx.globalAlpha = 0.9;
-    ctx.lineWidth = Math.max(1.2, canvas.width * 0.0018);
-    for (let i = 0; i < 8; i++) {
-      const angle = (Math.PI * 2 * i) / 8;
-      const x = cx + Math.cos(angle) * radius * 0.62;
-      const y = cy + Math.sin(angle) * radius * 0.62;
-      ctx.beginPath();
-      ctx.ellipse(x, y, radius * 0.28, radius * 0.13, angle, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    const half = width / 2;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius * 0.2, 0, Math.PI * 2);
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-width * 0.07, height * 0.2, -half * 0.18, height * 0.25, -half * 0.36, height * 0.42);
+    ctx.bezierCurveTo(-half * 0.58, height * 0.61, -half * 0.9, height * 0.75, -half, height);
+    ctx.lineTo(half, height);
+    ctx.bezierCurveTo(half * 0.9, height * 0.75, half * 0.58, height * 0.61, half * 0.36, height * 0.42);
+    ctx.bezierCurveTo(half * 0.18, height * 0.25, width * 0.07, height * 0.2, 0, 0);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, height * 0.16);
+    ctx.bezierCurveTo(-width * 0.12, height * 0.36, -width * 0.2, height * 0.58, -width * 0.37, height * 0.88);
+    ctx.moveTo(0, height * 0.16);
+    ctx.bezierCurveTo(width * 0.12, height * 0.36, width * 0.2, height * 0.58, width * 0.37, height * 0.88);
+    ctx.moveTo(-width * 0.32, height * 0.68);
+    ctx.quadraticCurveTo(0, height * 0.52, width * 0.32, height * 0.68);
+    ctx.moveTo(-width * 0.42, height * 0.86);
+    ctx.quadraticCurveTo(0, height * 0.73, width * 0.42, height * 0.86);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, height * 0.32, Math.max(2, width * 0.018), 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   };
-  const drawRule = (y: number, halfWidth: number) => {
+
+  const drawJasmineSprig = (x: number, y: number, scale: number, flip = 1) => {
     ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(flip * scale, scale);
     ctx.strokeStyle = style.accent;
-    ctx.globalAlpha = 0.8;
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = style.accent;
+    ctx.lineWidth = Math.max(1.2, canvas.width * 0.0018);
+    ctx.globalAlpha = 0.78;
     ctx.beginPath();
-    ctx.moveTo(canvas.width / 2 - halfWidth, y);
-    ctx.lineTo(canvas.width / 2 - 24, y);
-    ctx.moveTo(canvas.width / 2 + 24, y);
-    ctx.lineTo(canvas.width / 2 + halfWidth, y);
+    ctx.moveTo(0, 42);
+    ctx.quadraticCurveTo(18, 18, 44, 0);
+    ctx.moveTo(15, 29);
+    ctx.quadraticCurveTo(2, 13, 0, 5);
+    ctx.moveTo(27, 17);
+    ctx.quadraticCurveTo(42, 14, 50, 20);
     ctx.stroke();
-    drawRosette(canvas.width / 2, y, 17);
+    ctx.beginPath();
+    ctx.ellipse(5, 9, 5, 11, -0.7, 0, Math.PI * 2);
+    ctx.ellipse(43, 18, 5, 11, 1.0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(44, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   };
-  if (layoutId === "P") {
-    drawRule(260, 430);
-    drawRule(1510, 430);
-    drawRosette(115, 165, 30);
-    drawRosette(canvas.width - 115, 165, 30);
-  } else if (layoutId === "K") {
-    drawRule(315, 430);
-    drawRule(1150, 430);
-    drawRosette(115, 165, 30);
-    drawRosette(canvas.width - 115, 165, 30);
-  } else {
-    drawRule(185, 185);
-    drawRule(1495, 185);
-    drawRosette(85, 95, 22);
-    drawRosette(canvas.width - 85, 95, 22);
-  }
+
+  // A single central gunungan gives the frame a clear Javanese identity.
+  const ornamentWidth = layoutId === "A" ? 62 : 92;
+  const ornamentHeight = layoutId === "A" ? 78 : 112;
+  drawGunungan(canvas.width / 2, 92, ornamentWidth, ornamentHeight);
+  // Small jasmine sprigs sit only in the outer top corners, clear of content.
+  const sprigScale = layoutId === "A" ? 0.62 : 0.82;
+  drawJasmineSprig(92, 110, sprigScale, 1);
+  drawJasmineSprig(canvas.width - 92, 110, sprigScale, -1);
 
   // Typography is kept in dedicated header/footer zones for each print format.
   ctx.textAlign = "center";
@@ -193,51 +178,14 @@ async function composePhotoFrame(
   };
 
   if (layoutId === "A") {
-    drawWeddingText(130, 1540, 1590, 1640, 1.7);
-    ctx.strokeStyle = style.accent;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(190, 1510);
-    ctx.lineTo(410, 1510);
-    ctx.moveTo(190, 1680);
-    ctx.lineTo(410, 1680);
-    ctx.stroke();
+    // Three-photo strip: title above the photo column, date and names below.
+    drawWeddingText(245, 1540, 1590, 1640, 1.7);
   } else if (layoutId === "K") {
-    // Two-photo layout: keep the couple names in the dedicated footer below both portrait slots.
-    ctx.fillStyle = style.accent;
-    ctx.font = `600 ${fitFont(titleText, "Arial, sans-serif", 40, 22)}px Arial, sans-serif`;
-    ctx.letterSpacing = "1.5px";
-    ctx.fillText(titleText, canvas.width / 2, 205, textMaxWidth);
-    ctx.letterSpacing = "0px";
-    ctx.strokeStyle = style.accent;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(330, 270);
-    ctx.lineTo(870, 270);
-    ctx.moveTo(330, 1120);
-    ctx.lineTo(870, 1120);
-    ctx.stroke();
-    ctx.fillStyle = style.accent;
-    ctx.font = `600 ${fitFont(dateText, "Arial, sans-serif", 27, 15)}px Arial, sans-serif`;
-    ctx.fillText(dateText, canvas.width / 2, 1190, textMaxWidth);
-    ctx.fillStyle = style.ink;
-    ctx.font = `italic ${fitFont(namesText, "Georgia, serif", 58, 26)}px Georgia, serif`;
-    ctx.fillText(namesText, canvas.width / 2, 1260, textMaxWidth);
-    ctx.fillStyle = style.accent;
-    ctx.font = `${fitFont(footerText, "Arial, sans-serif", 18, 10)}px Arial, sans-serif`;
-    ctx.fillText(footerText, canvas.width / 2, 1310, textMaxWidth);
-    drawFlourish(330, 1120, 0.55, 0.55);
-    drawFlourish(870, 1120, -0.55, 0.55);
+    // Two-photo layout: clean header and footer zones, no rules crossing content.
+    drawWeddingText(205, 1190, 1260, 1310, 2);
   } else {
-    drawWeddingText(245, 1450, 1510, 1580, 2.1);
-    ctx.strokeStyle = style.accent;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(330, 1390);
-    ctx.lineTo(870, 1390);
-    ctx.stroke();
-    drawFlourish(330, 1390, 0.6, 0.6);
-    drawFlourish(870, 1390, -0.6, 0.6);
+    // Single-photo layout: keep the ornamental header above the portrait.
+    drawWeddingText(245, 1510, 1580, 1640, 2.1);
   }
 
   photoPositions.forEach(({ x, y, w: photoW, h: photoH, photoIndex }) => {

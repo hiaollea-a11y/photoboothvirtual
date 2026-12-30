@@ -58,13 +58,51 @@ async function composePhotoFrame(
   ctx.font = "italic 48px Georgia, serif";
   ctx.fillText(coupleNames.slice(0, 48), 600, 215);
 
-  // Portrait 4R print canvas (2:3); each photo window also stays portrait 2:3.
+  // 4R portrait print format (4 x 6 inches, 2:3). Photo windows are stacked vertically.
   const layouts: Record<number, { x: number; y: number; w: number; h: number }[]> = {
-    1: [{ x: 200, y: 300, w: 800, h: 1200 }],
-    2: [{ x: 105, y: 540, w: 470, h: 705 }, { x: 625, y: 540, w: 470, h: 705 }],
-    3: [{ x: 125, y: 675, w: 290, h: 435 }, { x: 455, y: 675, w: 290, h: 435 }, { x: 785, y: 675, w: 290, h: 435 }],
+    1: [{ x: 250, y: 320, w: 700, h: 1050 }],
+    2: [{ x: 360, y: 250, w: 480, h: 720 }, { x: 360, y: 1002, w: 480, h: 720 }],
+    3: [{ x: 450, y: 205, w: 300, h: 450 }, { x: 450, y: 673, w: 300, h: 450 }, { x: 450, y: 1141, w: 300, h: 450 }],
   };
   const photoPositions = layouts[layoutCount] || layouts[3];
+
+  // Decorative wedding stationery details: double keyline, corner ornaments and fine separators.
+  ctx.strokeStyle = style.accent;
+  ctx.globalAlpha = 0.72;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(72, 72, 1056, 1656);
+  ctx.globalAlpha = 1;
+  const ornament = (x: number, y: number, sx: number, sy: number) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sx, sy);
+    ctx.strokeStyle = style.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 44); ctx.bezierCurveTo(0, 8, 18, 0, 44, 0);
+    ctx.moveTo(8, 34); ctx.bezierCurveTo(16, 20, 20, 16, 34, 8);
+    ctx.moveTo(17, 43); ctx.quadraticCurveTo(22, 28, 43, 17);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(12, 12, 4, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  };
+  ornament(92, 92, 1, 1); ornament(1108, 92, -1, 1);
+  ornament(92, 1708, 1, -1); ornament(1108, 1708, -1, -1);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = style.accent;
+  ctx.font = "600 20px Arial, sans-serif";
+  ctx.letterSpacing = "4px";
+  ctx.fillText(style.title, 600, 135);
+  ctx.letterSpacing = "0px";
+  ctx.fillStyle = style.ink;
+  ctx.font = "italic 52px Georgia, serif";
+  ctx.fillText(coupleNames.slice(0, 48), 600, 218);
+  ctx.strokeStyle = style.accent;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(410, 245); ctx.lineTo(790, 245); ctx.stroke();
+  ctx.fillStyle = style.accent;
+  ctx.beginPath(); ctx.moveTo(600, 237); ctx.lineTo(608, 245); ctx.lineTo(600, 253); ctx.lineTo(592, 245); ctx.closePath(); ctx.fill();
 
   images.forEach((image, index) => {
     const { x, y, w: photoW, h: photoH } = photoPositions[index];

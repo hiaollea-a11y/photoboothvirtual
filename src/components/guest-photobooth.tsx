@@ -28,22 +28,17 @@ type LayoutDefinition = {
   positions: { x: number; y: number; w: number; h: number; photoIndex: number }[];
 };
 const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
-  A: { label: "Single strip · 3 photos", format: "strip", width: 600, height: 1800, captureCount: 3, positions: [
+  // Display order is intentional: 1 photo, 2 photos, then 3 photos.
+  P: { label: "Portrait · single photo", format: "portrait", width: 1200, height: 1800, captureCount: 1, positions: [
+    {x:200,y:300,w:800,h:1060,photoIndex:0},
+  ]},
+  K: { label: "Portrait · two photos", format: "portrait", width: 1200, height: 1800, captureCount: 2, positions: [
+    {x:90,y:100,w:1020,h:700,photoIndex:0},{x:90,y:850,w:1020,h:700,photoIndex:1},
+  ]},
+  A: { label: "Single strip · three photos", format: "strip", width: 600, height: 1800, captureCount: 3, positions: [
     {x:105,y:205,w:390,h:380,photoIndex:0},
     {x:105,y:615,w:390,h:380,photoIndex:1},
     {x:105,y:1025,w:390,h:380,photoIndex:2},
-  ]},
-  I: { label: "4R landscape · 2 photos", format: "landscape", width: 1800, height: 1200, captureCount: 2, positions: [
-    {x:70,y:90,w:810,h:900,photoIndex:0},{x:920,y:90,w:810,h:900,photoIndex:1},
-  ]},
-  K: { label: "4R portrait · 2 photos", format: "portrait", width: 1200, height: 1800, captureCount: 2, positions: [
-    {x:90,y:100,w:1020,h:700,photoIndex:0},{x:90,y:850,w:1020,h:700,photoIndex:1},
-  ]},
-  L: { label: "4R landscape · 1 photo", format: "landscape", width: 1800, height: 1200, captureCount: 1, positions: [
-    {x:70,y:80,w:1660,h:900,photoIndex:0},
-  ]},
-  P: { label: "Portrait · 1 photo", format: "portrait", width: 1200, height: 1800, captureCount: 1, positions: [
-    {x:200,y:300,w:800,h:1060,photoIndex:0},
   ]},
 };
 
@@ -64,7 +59,7 @@ async function composePhotoFrame(
   })));
 
   const canvas = document.createElement("canvas");
-  const layout = PHOTO_LAYOUTS[layoutId] || PHOTO_LAYOUTS.A;
+  const layout = PHOTO_LAYOUTS[layoutId] || PHOTO_LAYOUTS.P;
   canvas.width = layout.width;
   canvas.height = layout.height;
   const ctx = canvas.getContext("2d");
@@ -86,36 +81,51 @@ async function composePhotoFrame(
   ctx.lineWidth = 2;
   ctx.strokeRect(72, 72, canvas.width - 144, canvas.height - 144);
   ctx.globalAlpha = 1;
-  // Layout A: heading above the strips; date then couple names below.
+  // Keep every line of copy inside the inner template border.
   ctx.textAlign = "center";
+  const textMaxWidth = canvas.width - 190;
+  const fitFont = (text: string, family: string, baseSize: number, minSize: number) => {
+    let size = baseSize;
+    while (size > minSize) {
+      ctx.font = `${size}px ${family}`;
+      if (ctx.measureText(text).width <= textMaxWidth) break;
+      size -= 1;
+    }
+    return size;
+  };
+  const titleText = style.title;
+  const dateText = dateLabel.toUpperCase();
+  const namesText = coupleNames.trim().slice(0, 48);
+  const footerText = "MADE WITH LOVE · EVERMEMORY";
   if (layoutId === "A") {
     ctx.fillStyle = style.accent;
-    ctx.font = "600 20px Arial, sans-serif";
-    ctx.letterSpacing = "2px";
-    ctx.fillText(style.title, canvas.width / 2, 105);
+    ctx.font = `600 ${fitFont(titleText, "Arial, sans-serif", 20, 12)}px Arial, sans-serif`;
+    ctx.letterSpacing = "1px";
+    ctx.fillText(titleText, canvas.width / 2, 112, textMaxWidth);
     ctx.letterSpacing = "0px";
-    ctx.font = "600 15px Arial, sans-serif";
-    ctx.fillText(dateLabel.toUpperCase(), canvas.width / 2, 1570);
+    ctx.font = `600 ${fitFont(dateText, "Arial, sans-serif", 15, 9)}px Arial, sans-serif`;
+    ctx.fillText(dateText, canvas.width / 2, 1550, textMaxWidth);
     ctx.fillStyle = style.ink;
-    ctx.font = "italic 30px Georgia, serif";
-    ctx.fillText(coupleNames.slice(0, 48), canvas.width / 2, 1630);
+    ctx.font = `italic ${fitFont(namesText, "Georgia, serif", 30, 14)}px Georgia, serif`;
+    ctx.fillText(namesText, canvas.width / 2, 1605, textMaxWidth);
     ctx.fillStyle = style.accent;
-    ctx.font = "11px Arial, sans-serif";
-    ctx.fillText("MADE WITH LOVE · EVERMEMORY", canvas.width / 2, 1680);
+    ctx.font = `${fitFont(footerText, "Arial, sans-serif", 11, 8)}px Arial, sans-serif`;
+    ctx.fillText(footerText, canvas.width / 2, 1660, textMaxWidth);
   } else {
+    const titleSize = fitFont(titleText, "Arial, sans-serif", Math.max(12, Math.min(20, canvas.width * .018)), 10);
     ctx.fillStyle = style.accent;
-    ctx.font = `600 ${Math.max(12, Math.min(20, canvas.width * .018))}px Arial, sans-serif`;
-    ctx.letterSpacing = "2px";
-    ctx.fillText(style.title, canvas.width / 2, canvas.height - 142);
+    ctx.font = `600 ${titleSize}px Arial, sans-serif`;
+    ctx.letterSpacing = "1px";
+    ctx.fillText(titleText, canvas.width / 2, canvas.height - 185, textMaxWidth);
     ctx.letterSpacing = "0px";
-    ctx.font = `600 ${Math.max(10, Math.min(17, canvas.width * .014))}px Arial, sans-serif`;
-    ctx.fillText(dateLabel.toUpperCase(), canvas.width / 2, canvas.height - 105);
+    ctx.font = `600 ${fitFont(dateText, "Arial, sans-serif", Math.max(10, Math.min(17, canvas.width * .014)), 9)}px Arial, sans-serif`;
+    ctx.fillText(dateText, canvas.width / 2, canvas.height - 150, textMaxWidth);
     ctx.fillStyle = style.ink;
-    ctx.font = `italic ${Math.max(20, Math.min(48, canvas.width * .04))}px Georgia, serif`;
-    ctx.fillText(coupleNames.slice(0, 48), canvas.width / 2, canvas.height - 68);
+    ctx.font = `italic ${fitFont(namesText, "Georgia, serif", Math.max(20, Math.min(48, canvas.width * .04)), 13)}px Georgia, serif`;
+    ctx.fillText(namesText, canvas.width / 2, canvas.height - 115, textMaxWidth);
     ctx.fillStyle = style.accent;
-    ctx.font = `${Math.max(9, Math.min(14, canvas.width * .012))}px Arial, sans-serif`;
-    ctx.fillText("MADE WITH LOVE · EVERMEMORY", canvas.width / 2, canvas.height - 40);
+    ctx.font = `${fitFont(footerText, "Arial, sans-serif", Math.max(9, Math.min(14, canvas.width * .012)), 8)}px Arial, sans-serif`;
+    ctx.fillText(footerText, canvas.width / 2, canvas.height - 80, textMaxWidth);
   }
 
   photoPositions.forEach(({ x, y, w: photoW, h: photoH, photoIndex }) => {
@@ -186,7 +196,7 @@ export function GuestPhotobooth({
   >("welcome");
   const [guest, setGuest] = useState("");
   const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template || "classic";
-  const [layoutId, setLayoutId] = useState("A");
+  const [layoutId, setLayoutId] = useState("P");
   const layoutCount = PHOTO_LAYOUTS[layoutId].captureCount;
   const [photoFilter, setPhotoFilter] = useState<"original" | "mono" | "warm">("original");
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -620,7 +630,7 @@ export function GuestPhotobooth({
                       {layout.positions.map((position, index) => <i key={index} style={{ left: `${position.x / layout.width * 100}%`, top: `${position.y / layout.height * 100}%`, width: `${position.w / layout.width * 100}%`, height: `${position.h / layout.height * 100}%` }} />)}
                     </span>
                   </span>
-                  <strong>Layout {id}</strong>
+                  <strong>{layout.captureCount} {layout.captureCount === 1 ? "Photo" : "Photos"}</strong>
                   <small>{layout.label}</small>
                 </button>
               ))}

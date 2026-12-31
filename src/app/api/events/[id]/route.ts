@@ -12,7 +12,7 @@ const schema = z.object({
     allow_camera: z.boolean(), allow_voice_message: z.boolean(), allow_guest_download: z.boolean(),
     max_photos_per_submission: z.number().int().min(1).max(5), max_voice_duration_seconds: z.number().int().min(10).max(60),
     gallery_visibility: z.literal("private"),
-    frame_template: z.enum(["classic", "editorial", "botanical", "burgundy", "mono"]),
+    frame_template: z.enum(["classic", "editorial", "botanical", "burgundy", "mono", "love-1", "love-2", "love-3"]),
   }),
 });
 

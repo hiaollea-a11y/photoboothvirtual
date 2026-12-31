@@ -177,6 +177,7 @@ type PublicEvent = {
     allow_voice_message?: boolean;
     max_voice_duration_seconds?: number;
     frame_template?: "classic" | "editorial" | "botanical" | "burgundy" | "mono" | "love-1" | "love-2" | "love-3";
+    couple_profile?: { photo_url?: string; photo_path?: string; photo_position?: string; welcome_kicker?: string };
   };
 };
 
@@ -636,7 +637,7 @@ export function GuestPhotobooth({
   }
 
   return (
-    <main className="guest-page">
+    <main className={`guest-page guest-theme-${frameTemplate}`} data-wedding-theme={frameTemplate}>
       <div className="guest-top">
         <span className="guest-monogram">
           {event.couple_names
@@ -676,8 +677,10 @@ export function GuestPhotobooth({
 
         {step === "welcome" && (
           <section className="guest-welcome">
-            <p className="eyebrow">A LITTLE SOMETHING TO REMEMBER</p>
-            <h1>{event.welcome_title || "Be part of our story."}</h1>
+            <p className="eyebrow">{event.settings?.couple_profile?.welcome_kicker || "A LITTLE SOMETHING TO REMEMBER"}</p>
+            {event.settings?.couple_profile?.photo_url && <div className="guest-couple-portrait"><img src={event.settings.couple_profile.photo_url} alt={event.couple_names} style={{objectPosition:event.settings.couple_profile.photo_position || "center"}} /></div>}
+            <h1 className="guest-couple-names">{event.couple_names}</h1>
+            <h2>{event.welcome_title || "Be part of our story."}</h2>
             <p>
               {event.welcome_message ||
                 `We are so happy you are here to celebrate ${event.couple_names}.`}

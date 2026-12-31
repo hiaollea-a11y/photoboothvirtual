@@ -10,6 +10,7 @@ import {
   Heart,
   Mic,
   Printer,
+  Check,
   RefreshCw,
   Square,
   Upload,
@@ -931,7 +932,7 @@ export function GuestPhotobooth({
             </div>
 
             <h2 className="memory-thank-you">Thank you, {guest}.</h2>
-            <p className="memory-print-subtitle">Terima kasih sudah menjadi bagian dari cerita ${event.couple_names}.</p>
+            <p className="memory-print-subtitle">Terima kasih sudah menjadi bagian dari cerita {event.couple_names}.</p>
             <button className="button button-dark button-full memory-finish-button" onClick={finishGuestSession}>
               Selesai <Heart size={15} />
             </button>

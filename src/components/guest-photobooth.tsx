@@ -436,8 +436,11 @@ export function GuestPhotobooth({
         setSaved(false);
         setPhoto(null);
         setPhotos([]);
+        setGuest("");
+        setConsent(false);
+        setVoicePreviewUrl(null);
         setMessage("");
-        setStep("welcome");
+        setStep("invitation");
       }, 2100);
       return;
     }
@@ -703,19 +706,9 @@ export function GuestPhotobooth({
               maxLength={50}
             />
 
-            <label className="consent-line">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              Saya setuju foto dan/atau pesan suara saya disimpan dalam
-              galeri privat pasangan.
-            </label>
-
             <button
               className="button button-dark button-full"
-              disabled={!guest.trim() || !consent}
+              disabled={!guest.trim()}
               onClick={() => setStep("layout")}
             >
               Continue <ChevronRight size={17} />

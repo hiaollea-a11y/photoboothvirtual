@@ -999,11 +999,11 @@ export function GuestPhotobooth({
               </div>
             )}
 
-            <label className={`consent-line ${voiceAllowed && !voicePreviewUrl ? "is-disabled" : ""}`}>
+            <label className="consent-line">
               <input
                 type="checkbox"
                 checked={consent}
-                disabled={recording || voiceUploading || (voiceAllowed && !voicePreviewUrl)}
+                disabled={recording || voiceUploading}
                 onChange={(e) => setConsent(e.target.checked)}
               />
               Saya setuju foto dan rekaman disimpan secara private.

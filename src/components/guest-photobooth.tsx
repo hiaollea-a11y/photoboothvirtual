@@ -50,144 +50,88 @@ async function composePhotoFrame(
   layoutId: string,
   photoFilter: "original" | "mono" | "warm"
 ): Promise<string> {
-  // The supplied Canva artwork is the visual reference: maroon textured paper,
-  // fine ivory botanical line art, "Love Always", and an elegant wedding footer.
-  void template;
+  // Custom artwork is the top layer: photos are painted into its openings first,
+  // then the original 1080x1920 PNG is drawn unchanged over them.
+  const customFrames: Record<string, { src: string; slots: { x: number; y: number; w: number; h: number }[] }> = {
+    "love-1": { src: "/frames/custom/love-always-1-photo.png.png", slots: [{ x: 270, y: 650, w: 540, h: 585 }] },
+    "love-2": { src: "/frames/custom/love-always-2-photo.png.png", slots: [{ x: 300, y: 414, w: 480, h: 482 }, { x: 300, y: 916, w: 480, h: 484 }] },
+    "love-3": { src: "/frames/custom/love-always-3-photo.png.png", slots: [{ x: 290, y: 356, w: 500, h: 334 }, { x: 290, y: 737, w: 500, h: 333 }, { x: 290, y: 1117, w: 500, h: 333 }] },
+  };
+  const custom = customFrames[layoutId];
   const images = await Promise.all(photoSources.map((source) => new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = reject;
     image.src = source;
   })));
-  const layout = PHOTO_LAYOUTS[layoutId] || PHOTO_LAYOUTS.K;
   const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 1800;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
 
+  if (custom) {
+    canvas.width = 1080;
+    canvas.height = 1920;
+    custom.slots.forEach((slot, index) => {
+      const source = images[index];
+      if (!source) return;
+      const sourceRatio = source.width / source.height;
+      const targetRatio = slot.w / slot.h;
+      let sx = 0, sy = 0, sw = source.width, sh = source.height;
+      if (sourceRatio > targetRatio) { sw = source.height * targetRatio; sx = (source.width - sw) / 2; }
+      else { sh = source.width / targetRatio; sy = (source.height - sh) / 2; }
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(slot.x, slot.y, slot.w, slot.h);
+      ctx.clip();
+      ctx.filter = photoFilter === "mono" ? "grayscale(1)" : photoFilter === "warm" ? "sepia(.22) saturate(1.12) contrast(1.03)" : "none";
+      ctx.drawImage(source, sx, sy, sw, sh, slot.x, slot.y, slot.w, slot.h);
+      ctx.restore();
+    });
+    const artwork = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = reject;
+      image.src = custom.src;
+    });
+    ctx.filter = "none";
+    ctx.drawImage(artwork, 0, 0, 1080, 1920);
+    return canvas.toDataURL("image/jpeg", 0.95);
+  }
+
+  // Existing built-in templates remain available for older events.
+  canvas.width = 1200;
+  canvas.height = 1800;
+  const layout = PHOTO_LAYOUTS[layoutId] || PHOTO_LAYOUTS.K;
   const ink = "#f5e9dc";
   const gold = "#d8bda9";
   const maroon = "#35151b";
   const names = coupleNames.trim().slice(0, 48) || "Bride & Groom";
   const date = dateLabel.toUpperCase();
-
-  // Deep maroon paper with the fine horizontal grain of the reference.
   const bg = ctx.createLinearGradient(0, 0, 1200, 1800);
-  bg.addColorStop(0, "#4a2028");
-  bg.addColorStop(.48, maroon);
-  bg.addColorStop(1, "#421b23");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 1200, 1800);
-  ctx.save();
-  ctx.globalAlpha = .10;
-  for (let y = 0; y < 1800; y += 5) {
-    ctx.fillStyle = y % 10 === 0 ? "#f2d9cf" : "#14090c";
-    ctx.fillRect(0, y, 1200, 1);
-  }
-  ctx.restore();
-  ctx.strokeStyle = "#cba995";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(22, 22, 1156, 1756);
-  ctx.strokeStyle = "#9d746e";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(34, 34, 1132, 1732);
-
-  // Delicate hand-drawn floral clusters in each corner.
-  const flower = (x: number, y: number, scale: number, rotation = 0) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rotation);
-    ctx.scale(scale, scale);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.15;
-    ctx.globalAlpha = .88;
-    for (let i = 0; i < 8; i++) {
-      ctx.save(); ctx.rotate(i * Math.PI / 4);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(-15, -13, -16, -34, 0, -43);
-      ctx.bezierCurveTo(16, -34, 15, -13, 0, 0);
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  };
-  const leafSprig = (x: number, y: number, scale: number, flip = 1) => {
-    ctx.save(); ctx.translate(x, y); ctx.scale(scale * flip, scale);
-    ctx.strokeStyle = ink; ctx.lineWidth = 1.25; ctx.globalAlpha = .9;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(28, -35, 55, -55, 100, -80); ctx.stroke();
-    for (let i = 0; i < 5; i++) {
-      const px = 18 + i * 16, py = -15 - i * 12;
-      ctx.beginPath(); ctx.ellipse(px, py - 9, 7, 17, -.65, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(px + 8, py + 5, 6, 15, .8, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.restore();
-  };
-  [[75,75,1.35],[1125,75,1.35],[75,1725,1.35],[1125,1725,1.35]].forEach(([x,y,s],i) => flower(x,y,s,i % 2 ? .2 : -.2));
-  leafSprig(70, 210, 1.1, 1); leafSprig(1130, 210, 1.1, -1);
-  leafSprig(70, 1580, 1.1, -1); leafSprig(1130, 1580, 1.1, 1);
-  flower(160, 150, .85, .2); flower(1040, 150, .85, -.2);
-  flower(160, 1650, .85, -.2); flower(1040, 1650, .85, .2);
-
-  // Side lace-like botanical borders around the photo column.
-  for (let y = 405; y < 1260; y += 54) {
-    flower(215, y, .42, 0);
-    flower(985, y, .42, 0);
-  }
-  ctx.strokeStyle = gold; ctx.globalAlpha = .9; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(238, 400); ctx.lineTo(238, 1260); ctx.moveTo(962, 400); ctx.lineTo(962, 1260); ctx.stroke();
-  ctx.globalAlpha = 1;
-
-  // Header lettering echoes the handwritten "Love Always" in the Canva frame.
-  ctx.textAlign = "center";
-  ctx.fillStyle = ink;
-  ctx.font = 'italic 74px "Brush Script MT", "Segoe Script", cursive';
-  ctx.fillText("Love Always", 600, 265, 780);
-  ctx.strokeStyle = gold; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(420, 315); ctx.lineTo(780, 315); ctx.stroke();
-
-  // Cream photo mat and slim double rose-gold keyline.
+  bg.addColorStop(0, "#4a2028"); bg.addColorStop(.48, maroon); bg.addColorStop(1, "#421b23");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 1200, 1800);
+  ctx.strokeStyle = "#cba995"; ctx.lineWidth = 2; ctx.strokeRect(22, 22, 1156, 1756);
+  ctx.textAlign = "center"; ctx.fillStyle = ink;
+  ctx.font = 'italic 74px "Brush Script MT", "Segoe Script", cursive'; ctx.fillText("Love Always", 600, 265, 780);
   const top = Math.min(...layout.positions.map(p => p.y)) - 24;
   const bottom = Math.max(...layout.positions.map(p => p.y + p.h)) + 24;
-  ctx.fillStyle = "#f7f0e7";
-  ctx.fillRect(260, top, 680, bottom - top);
-  ctx.strokeStyle = "#d8c0ac"; ctx.lineWidth = 2;
-  ctx.strokeRect(270, top + 10, 660, bottom - top - 20);
-
+  ctx.fillStyle = "#f7f0e7"; ctx.fillRect(260, top, 680, bottom - top);
   layout.positions.forEach(({x,y,w,h,photoIndex}) => {
-    const source = images[photoIndex];
-    if (!source) return;
-    ctx.fillStyle = "#d5b9a4";
-    ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
-    const sourceRatio = source.width / source.height;
-    const targetRatio = w / h;
+    const source = images[photoIndex]; if (!source) return;
+    const sourceRatio = source.width / source.height, targetRatio = w / h;
     let sx = 0, sy = 0, sw = source.width, sh = source.height;
     if (sourceRatio > targetRatio) { sw = source.height * targetRatio; sx = (source.width - sw) / 2; }
     else { sh = source.width / targetRatio; sy = (source.height - sh) / 2; }
-    ctx.save();
-    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
     ctx.filter = photoFilter === "mono" ? "grayscale(1)" : photoFilter === "warm" ? "sepia(.22) saturate(1.12) contrast(1.03)" : "none";
-    ctx.drawImage(source, sx, sy, sw, sh, x, y, w, h);
-    ctx.restore();
+    ctx.drawImage(source, sx, sy, sw, sh, x, y, w, h); ctx.restore();
   });
-
-  // Footer: elegant script headline, serif names, and the event date from settings.
-  ctx.fillStyle = ink;
-  ctx.font = 'italic 82px "Brush Script MT", "Segoe Script", cursive';
-  ctx.fillText("Bride & Groom", 600, 1430, 930);
-  ctx.font = '500 58px Georgia, "Times New Roman", serif';
-  ctx.fillText(names, 600, 1515, 900);
-  ctx.fillStyle = gold;
-  ctx.font = '500 27px Arial, sans-serif';
-  ctx.letterSpacing = "4px";
-  ctx.fillText(date, 600, 1585, 900);
-  ctx.letterSpacing = "0px";
-  ctx.font = '14px Arial, sans-serif';
-  ctx.fillText("MADE WITH LOVE", 600, 1660);
+  ctx.fillStyle = ink; ctx.font = 'italic 82px "Brush Script MT", "Segoe Script", cursive'; ctx.fillText("Bride & Groom", 600, 1430, 930);
+  ctx.font = '500 58px Georgia, "Times New Roman", serif'; ctx.fillText(names, 600, 1515, 900);
+  ctx.fillStyle = gold; ctx.font = "500 27px Arial, sans-serif"; ctx.fillText(date, 600, 1585, 900);
   return canvas.toDataURL("image/jpeg", 0.94);
 }
+
 type PublicEvent = {
   id: string;
   slug: string;
@@ -225,8 +169,8 @@ export function GuestPhotobooth({
   >("welcome");
   const [guest, setGuest] = useState("");
   const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template || "classic";
-  const [layoutId, setLayoutId] = useState("P");
-  const layoutCount = PHOTO_LAYOUTS[layoutId].captureCount;
+  const [layoutId, setLayoutId] = useState(event.settings?.frame_template === "love-2" ? "love-2" : event.settings?.frame_template === "love-3" ? "love-3" : event.settings?.frame_template === "love-1" ? "love-1" : "P");
+  const layoutCount = layoutId === "love-1" ? 1 : layoutId === "love-2" ? 2 : layoutId === "love-3" ? 3 : PHOTO_LAYOUTS[layoutId].captureCount;
   const [photoFilter, setPhotoFilter] = useState<"original" | "mono" | "warm">("original");
   const [countdown, setCountdown] = useState<number | null>(null);
   const [capturing, setCapturing] = useState(false);

@@ -31,7 +31,27 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
   );
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");\n  const [uploading, setUploading] = useState<string | null>(null);\n  const [artworkNotice, setArtworkNotice] = useState("");\n  const [artworks, setArtworks] = useState<Record<string, { url: string }>>((event.settings.custom_artworks as Record<string, { url: string }>) || {});\n\n  async function uploadArtwork(layout: "one" | "two" | "three", file?: File) {\n    if (!file) return;\n    setUploading(layout); setArtworkNotice(""); setError("");\n    try {\n      const form = new FormData(); form.append("layout", layout); form.append("artwork", file);\n      const response = await fetch(`/api/events/${event.id}/artwork`, { method: "POST", body: form });\n      const result = await response.json();\n      if (!response.ok) throw new Error(result.error || "Artwork gagal diunggah.");\n      setArtworks(current => ({ ...current, [layout]: result.artwork }));\n      setArtworkNotice(`Artwork ${layout === "one" ? "1 foto" : layout === "two" ? "2 foto" : "3 foto"} berhasil diunggah.`);\n    } catch (err) { setError(err instanceof Error ? err.message : "Upload gagal."); }\n    finally { setUploading(null); }\n  }
+  const [error, setError] = useState("");
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [artworkNotice, setArtworkNotice] = useState("");
+  const [artworks, setArtworks] = useState<Record<string, any>>((event.settings.custom_artworks as Record<string, any>) || {});
+  const [editLayout, setEditLayout] = useState<"one"|"two"|"three">("one");
+  const [slot, setSlot] = useState({x:270,y:650,w:540,h:585});
+  const [textY, setTextY] = useState(1610);
+
+  async function uploadArtwork(layout: "one" | "two" | "three", file?: File) {
+    if (!file) return;
+    setUploading(layout); setArtworkNotice(""); setError("");
+    try {
+      const form = new FormData(); form.append("layout", layout); form.append("artwork", file);
+      const response = await fetch(`/api/events/${event.id}/artwork`, { method: "POST", body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Artwork gagal diunggah.");
+      setArtworks(current => ({ ...current, [layout]: result.artwork }));
+      setArtworkNotice(`Artwork ${layout === "one" ? "1 foto" : layout === "two" ? "2 foto" : "3 foto"} berhasil diunggah.`);
+    } catch (err) { setError(err instanceof Error ? err.message : "Upload gagal."); }
+    finally { setUploading(null); }
+  }
 
   async function save() {
     setBusy(true); setNotice(""); setError("");
@@ -48,7 +68,8 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
             max_photos_per_submission: 1,
             max_voice_duration_seconds: 60,
             gallery_visibility: "private",
-            frame_template: frameTemplate,\n            custom_artworks: artworks,
+            frame_template: frameTemplate,
+            custom_artworks: artworks,
           },
         }),
       });
@@ -112,7 +133,22 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
             </div>)}
           </div>
           {artworkNotice && <p className="success-text">{artworkNotice}</p>}
-          <p className="muted">Setelah upload, posisi area foto dan tulisan perlu dikalibrasi agar sesuai dengan desain artwork.</p>
+          <div className="artwork-calibrator">
+            <label>Layout yang diedit</label>
+            <select value={editLayout} onChange={e => { const v=e.target.value as "one"|"two"|"three"; setEditLayout(v); setSlot(v==="one"?{x:270,y:650,w:540,h:585}:v==="two"?{x:300,y:414,w:480,h:482}:{x:290,y:356,w:500,h:334}); }}>
+              <option value="one">1 foto</option><option value="two">2 foto (atur slot pertama)</option><option value="three">3 foto (atur slot pertama)</option>
+            </select>
+            <div className="artwork-calibrator-preview" style={{backgroundImage:artworks[editLayout]?.url? 'url('+artworks[editLayout].url+')':undefined}}>
+              <div style={{left:(slot.x/1080*100)+'%',top:(slot.y/1920*100)+'%',width:(slot.w/1080*100)+'%',height:(slot.h/1920*100)+'%'}}/>
+              <span style={{top:(textY/1920*100)+'%'}}>Nama Pengantin · Tanggal</span>
+            </div>
+            <div className="artwork-calibrator-fields">
+              {(["x","y","w","h"] as const).map(k=><label key={k}>{k.toUpperCase()}<input type="number" value={slot[k]} onChange={e=>setSlot(v=>({...v,[k]:Number(e.target.value)}))}/></label>)}
+              <label>Posisi nama (Y)<input type="number" value={textY} onChange={e=>setTextY(Number(e.target.value))}/></label>
+            </div>
+            <button type="button" className="button button-outline" onClick={async()=>{const next={...artworks,[editLayout]:{...artworks[editLayout],slot,text_y:textY}};setArtworks(next);const res=await fetch('/api/events/'+event.id+'/artwork/config',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({layout:editLayout,slot,textY})});if(!res.ok)setError('Konfigurasi artwork gagal disimpan.');else setArtworkNotice('Posisi artwork berhasil disimpan.');}}>Simpan posisi layout</button>
+          </div>
+
         </> : <div className="template-choice"><strong>Custom Artwork terkunci</strong><span>Fitur ini terbuka setelah add-on Custom Desain Frame dibeli dan pembayaran diverifikasi admin.</span><b>Add-on required</b></div>}
       </div>
       {error && <p className="error-text">{error}</p>}

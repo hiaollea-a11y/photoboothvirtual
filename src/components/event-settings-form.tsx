@@ -48,7 +48,7 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
             max_photos_per_submission: 1,
             max_voice_duration_seconds: 60,
             gallery_visibility: "private",
-            frame_template: frameTemplate,
+            frame_template: frameTemplate,\n            custom_artworks: artworks,
           },
         }),
       });

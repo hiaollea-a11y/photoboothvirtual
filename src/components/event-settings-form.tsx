@@ -24,6 +24,9 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
   const [message, setMessage] = useState(event.welcome_message || "We are so happy you are here. Capture a moment and become part of our memories.");
   const [allowVoice, setAllowVoice] = useState(event.package_key !== "bronze" && Boolean(event.settings.allow_voice_message));
   const [allowDownload, setAllowDownload] = useState(event.settings.allow_guest_download !== false);
+  const [weddingTheme, setWeddingTheme] = useState<"classic"|"editorial"|"botanical"|"burgundy"|"mono">(
+    ["classic","editorial","botanical","burgundy","mono"].includes(String(event.settings.wedding_theme)) ? event.settings.wedding_theme as "classic"|"editorial"|"botanical"|"burgundy"|"mono" : "classic"
+  );
   const [frameTemplate, setFrameTemplate] = useState<FrameTemplate>(
     frameTemplates.some((item) => item.id === event.settings.frame_template)
       ? event.settings.frame_template as FrameTemplate
@@ -85,6 +88,7 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
             max_photos_per_submission: 1,
             max_voice_duration_seconds: 60,
             gallery_visibility: "private",
+            wedding_theme: weddingTheme,
             frame_template: frameTemplate,
             couple_profile: { photo_url: couplePhoto || null, photo_position: couplePhotoPosition },
             custom_artworks: artworks,
@@ -122,6 +126,17 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
       <div className="setting-section">
         <div className="setting-title"><Type size={17}/> Privacy</div>
         <div className="template-choice"><strong>Private gallery</strong><span>Only authorised workspace members can view submitted media.</span><b>Always on</b></div>
+      </div>
+      <div className="setting-section wedding-theme-section">
+        <div className="setting-title"><Palette size={17}/> Wedding website theme</div>
+        <p className="frame-template-help">Tema ini mengatur tampilan seluruh perjalanan tamu. Pilihan frame foto tetap terpisah dan artwork tidak akan diubah.</p>
+        <div className="frame-template-grid">
+          {frameTemplates.filter(item => ["classic","editorial","botanical","burgundy","mono"].includes(item.id)).map(template => <button type="button" key={template.id} className={`frame-template-option frame-${template.id} ${weddingTheme===template.id?"is-selected":""}`} onClick={()=>setWeddingTheme(template.id as typeof weddingTheme)} aria-pressed={weddingTheme===template.id}>
+            <span className={`frame-template-preview frame-${template.id}`}><i/><i/><i/><b>{names || "A & B"}</b></span>
+            <span className="frame-template-option-copy"><strong>{template.name}</strong><small>{template.description}</small></span>
+            {weddingTheme===template.id && <Check className="frame-template-check" size={16}/>}
+          </button>)}
+        </div>
       </div>
       <div className="setting-section frame-template-section">
         <div className="setting-title"><ImageIcon size={17}/> Choose your photo frame</div>

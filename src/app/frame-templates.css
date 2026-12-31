@@ -333,3 +333,46 @@
 @keyframes memory-voice-reveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:380px){.memory-printer-scene{min-height:350px}}
 @media(prefers-reduced-motion:reduce){.memory-print-voice{opacity:1;animation:none}}
+
+
+/* Full framed print: preserve the complete composed artwork on the paper. */
+.memory-printer-scene{min-height:430px;overflow:visible}
+.memory-printer{width:250px;height:205px}
+.memory-printed-sheet{
+  top:72px;
+  width:154px;
+  min-height:274px;
+  padding:8px 8px 10px;
+  gap:0;
+  background:#fffefa;
+  transform-origin:top center;
+}
+.memory-printed-sheet img{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:9/16;
+  object-fit:contain;
+  object-position:center;
+  background:#fffefa;
+}
+.memory-printed-sheet small{display:none}
+@keyframes memory-print-out{
+  0%{transform:translateY(-58px);opacity:0}
+  14%{opacity:1}
+  78%,100%{transform:translateY(145px);opacity:1}
+}
+.memory-print-voice{opacity:0;animation:memory-voice-reveal .45s ease 3.4s both}
+.memory-final-download{
+  opacity:0;
+  animation:memory-voice-reveal .45s ease 3.85s both;
+  margin-top:2px;
+}
+@media(max-width:380px){
+  .memory-printer-scene{min-height:420px}
+  .memory-printed-sheet{width:140px;min-height:249px}
+}
+@media(prefers-reduced-motion:reduce){
+  .memory-print-voice,.memory-final-download{opacity:1;animation:none}
+  .memory-printed-sheet{animation:none;transform:translateY(145px)}
+}

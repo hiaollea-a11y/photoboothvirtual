@@ -74,6 +74,17 @@ async function composePhotoFrame(
   if (custom) {
     canvas.width = 1080;
     canvas.height = 1920;
+    const artwork = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = reject;
+      image.src = custom.src;
+    });
+    ctx.filter = "none";
+    ctx.drawImage(artwork, 0, 0, 1080, 1920);
+
+    // Captured photos replace the sample placeholders inside the supplied artwork.
+    // Artwork around each opening remains exactly as designed.
     custom.slots.forEach((slot, index) => {
       const source = images[index];
       if (!source) return;
@@ -90,14 +101,6 @@ async function composePhotoFrame(
       ctx.drawImage(source, sx, sy, sw, sh, slot.x, slot.y, slot.w, slot.h);
       ctx.restore();
     });
-    const artwork = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = reject;
-      image.src = custom.src;
-    });
-    ctx.filter = "none";
-    ctx.drawImage(artwork, 0, 0, 1080, 1920);
 
     // Replace only the original footer lettering area; do not add or redraw
     // any decorative elements. Keep the artwork's existing ornaments intact.

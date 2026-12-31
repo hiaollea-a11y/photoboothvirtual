@@ -104,7 +104,7 @@ function PhotoAdjuster({
           style={{transform:`translate(${value.x}%, ${value.y}%) scale(${value.scale})`}}
         />
       </div>
-      <div className="photo-adjust-footer"><span>PHOTO {String(index+1).padStart(2,"0")}</span><button type="button" onClick={()=>onChange({scale:1,x:0,y:0})}>Reset</button></div>
+      <div className="photo-adjust-footer"><span>PHOTO {String(index+1).padStart(2,"0")}</span></div>
     </div>
   );
 }
@@ -145,8 +145,9 @@ async function composePhotoFrame(
       image.onerror = reject;
       image.src = custom.src;
     });
-    // Paint each adjusted guest photo into its opening first, then lay the
-    // original artwork over it so the complete frame is preserved in the print.
+    // Draw the complete artwork first, then place each guest photo over
+    // only its calibrated photo opening. This also works with opaque PNG artwork.
+    ctx.drawImage(artwork, 0, 0, 1080, 1920);
     custom.slots.forEach((slot, index) => {
       const source = images[index];
       if (!source) return;
@@ -165,7 +166,6 @@ async function composePhotoFrame(
       ctx.restore();
     });
     ctx.filter = "none";
-    ctx.drawImage(artwork, 0, 0, 1080, 1920);
 
     // The newly uploaded artwork is the clean master. Keep every pixel of it intact;
     // only draw the event-specific names and date in its reserved footer area.
@@ -283,6 +283,7 @@ export function GuestPhotobooth({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [voiceUploading, setVoiceUploading] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [saved, setSaved] = useState(false);
   const [voicePreviewUrl, setVoicePreviewUrl] = useState<string | null>(null);
@@ -607,7 +608,7 @@ export function GuestPhotobooth({
           return;
         }
 
-        setBusy(true);
+        setVoiceUploading(true);
 
         try {
           const form = new FormData();
@@ -648,7 +649,7 @@ export function GuestPhotobooth({
               : "Voice message gagal disimpan."
           );
         } finally {
-          setBusy(false);
+          setVoiceUploading(false);
         }
       };
 
@@ -1039,7 +1040,7 @@ export function GuestPhotobooth({
 
             <button
               className="button button-dark button-full"
-              disabled={busy || saved || !consent}
+              disabled={busy || voiceUploading || recording || saved || !consent}
               onClick={savePhoto}
             >
               {busy ? "Mengirim…" : "Kirim Memory"}

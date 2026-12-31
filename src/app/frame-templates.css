@@ -333,29 +333,3 @@
 @keyframes memory-voice-reveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:380px){.memory-printer-scene{min-height:350px}}
 @media(prefers-reduced-motion:reduce){.memory-print-voice{opacity:1;animation:none}}
-
-
-/* Guest photo framing controls: drag to reposition and pinch to zoom. */
-.photo-adjust-instruction{font-size:11px;line-height:1.65;color:var(--muted);margin:0 auto 12px;max-width:340px;text-align:center}
-.photo-adjust-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;margin:12px 0 18px}
-.photo-adjust-card{min-width:0;padding:8px;background:var(--wedding-paper,#fffdf8);border:1px solid var(--wedding-line,#ddd);color:var(--wedding-ink,#342b28)}
-.photo-adjust-viewport{position:relative;width:100%;overflow:hidden;background:#e7e0d8;touch-action:none;user-select:none;cursor:grab}
-.photo-adjust-viewport:active{cursor:grabbing}
-.photo-adjust-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:center;pointer-events:none;max-width:none}
-.photo-adjust-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 1px 0}
-.photo-adjust-footer span{font-size:8px;letter-spacing:1px;color:var(--wedding-accent)}
-.photo-adjust-footer button{border:0;background:transparent;color:var(--wedding-accent);font:500 10px 'Jost',Arial,sans-serif;text-decoration:underline;padding:3px 5px;cursor:pointer}
-.memory-printer-scene{min-height:490px;display:grid;place-items:start center;overflow:visible;padding:0}
-.memory-printer{margin:0 auto}
-.memory-printed-sheet{top:75px;width:132px;min-height:0;padding:7px 7px 11px;gap:5px;animation:memory-print-out 3.4s cubic-bezier(.2,.72,.22,1) both}
-.memory-printed-sheet img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:contain;background:#fff}
-@keyframes memory-print-out{
-  0%{transform:translateY(-58px);opacity:0}
-  14%{opacity:1}
-  78%,100%{transform:translateY(180px);opacity:1}
-}
-.memory-print-voice,.memory-final-download{opacity:0;animation:memory-voice-reveal .45s ease 3.4s both}
-.memory-final-download{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;margin-top:0}
-@media(max-width:480px){.photo-adjust-grid{gap:8px}.photo-adjust-card{padding:6px}.memory-printer-scene{min-height:490px}}
-@media(max-width:350px){.photo-adjust-grid{grid-template-columns:1fr}.memory-printer-scene{min-height:470px}}
-@media(prefers-reduced-motion:reduce){.memory-printed-sheet{animation:none;transform:translateY(180px)}.memory-print-voice,.memory-final-download{opacity:1;animation:none}}

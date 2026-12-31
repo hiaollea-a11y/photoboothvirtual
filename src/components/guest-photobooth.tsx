@@ -177,6 +177,7 @@ type PublicEvent = {
     allow_voice_message?: boolean;
     max_voice_duration_seconds?: number;
     frame_template?: "classic" | "editorial" | "botanical" | "burgundy" | "mono" | "love-1" | "love-2" | "love-3";
+    wedding_theme?: "classic" | "editorial" | "botanical" | "burgundy" | "mono";
     couple_profile?: { photo_url?: string; photo_path?: string; photo_position?: string; welcome_kicker?: string };
   };
 };
@@ -202,6 +203,7 @@ export function GuestPhotobooth({
   >("invitation");
   const [guest, setGuest] = useState("");
   const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template && event.settings.frame_template in FRAME_STYLES ? event.settings.frame_template as keyof typeof FRAME_STYLES : "classic";
+  const weddingTheme = event.settings?.wedding_theme && event.settings.wedding_theme in FRAME_STYLES ? event.settings.wedding_theme : "classic";
   const [layoutId, setLayoutId] = useState(event.settings?.frame_template === "love-2" ? "love-2" : event.settings?.frame_template === "love-3" ? "love-3" : "love-1");
   const layoutCount = layoutId === "love-1" ? 1 : layoutId === "love-2" ? 2 : layoutId === "love-3" ? 3 : PHOTO_LAYOUTS[layoutId].captureCount;
   const [photoFilter, setPhotoFilter] = useState<"original" | "mono" | "warm">("original");
@@ -637,7 +639,7 @@ export function GuestPhotobooth({
   }
 
   return (
-    <main className={`guest-page guest-theme-${frameTemplate}`} data-wedding-theme={frameTemplate}>
+    <main className={`guest-page guest-theme-${weddingTheme}`} data-wedding-theme={weddingTheme}>
       <div className="guest-top">
         <span className="guest-monogram">
           {event.couple_names

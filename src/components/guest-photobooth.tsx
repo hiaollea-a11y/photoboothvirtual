@@ -216,6 +216,7 @@ export function GuestPhotobooth({
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [saved, setSaved] = useState(false);
+  const [voicePreviewUrl, setVoicePreviewUrl] = useState<string | null>(null);
 
   const voiceAllowed =
     event.package_key !== "bronze" &&
@@ -528,6 +529,9 @@ export function GuestPhotobooth({
         const blob = new Blob(chunksRef.current, {
           type: normalizedAudioType,
         });
+
+        if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+        setVoicePreviewUrl(URL.createObjectURL(blob));
 
         if (demo) {
           setMessage("Rekaman demo selesai. Audio tidak disimpan.");
@@ -944,6 +948,12 @@ export function GuestPhotobooth({
                   >
                     <Mic size={15} /> Record voice message
                   </button>
+                )}
+                {voicePreviewUrl && (
+                  <div className="voice-preview">
+                    <span>Preview ucapan kamu</span>
+                    <audio controls preload="metadata" src={voicePreviewUrl} />
+                  </div>
                 )}
               </div>
             )}

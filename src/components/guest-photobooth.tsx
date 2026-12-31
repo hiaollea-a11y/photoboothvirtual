@@ -56,9 +56,9 @@ async function composePhotoFrame(
   // Custom artwork is the top layer: photos are painted into its openings first,
   // then the original 1080x1920 PNG is drawn unchanged over them.
   const customFrames: Record<string, { src: string; slots: { x: number; y: number; w: number; h: number }[] }> = {
-    "love-1": { src: "/frames/custom/love-always-1-photo.png.png", slots: [{ x: 270, y: 650, w: 540, h: 585 }] },
-    "love-2": { src: "/frames/custom/love-always-2-photo.png.png", slots: [{ x: 300, y: 414, w: 480, h: 482 }, { x: 300, y: 916, w: 480, h: 484 }] },
-    "love-3": { src: "/frames/custom/love-always-3-photo.png.png", slots: [{ x: 290, y: 356, w: 500, h: 334 }, { x: 290, y: 737, w: 500, h: 333 }, { x: 290, y: 1117, w: 500, h: 333 }] },
+    "love-1": { src: "/frames/custom/love-always-1-photo.png", slots: [{ x: 270, y: 650, w: 540, h: 585 }] },
+    "love-2": { src: "/frames/custom/love-always-2-photo.png", slots: [{ x: 300, y: 414, w: 480, h: 482 }, { x: 300, y: 916, w: 480, h: 484 }] },
+    "love-3": { src: "/frames/custom/love-always-3-photo.png", slots: [{ x: 290, y: 356, w: 500, h: 334 }, { x: 290, y: 737, w: 500, h: 333 }, { x: 290, y: 1117, w: 500, h: 333 }] },
   };
   const custom = customFrames[layoutId];
   const images = await Promise.all(photoSources.map((source) => new Promise<HTMLImageElement>((resolve, reject) => {
@@ -102,18 +102,8 @@ async function composePhotoFrame(
       ctx.restore();
     });
 
-    // Remove the original footer lettering only, leaving the corner artwork intact.
-    // For the textured two-photo design, reuse its own blank paper texture.
-    const footerTop = layoutId === "love-1" ? 1360 : layoutId === "love-2" ? 1415 : 1485;
-    if (layoutId === "love-2") {
-      for (let y = footerTop; y < 1760; y += 40) {
-        ctx.drawImage(artwork, 270, 270, 540, 40, 270, y, 540, 40);
-      }
-    } else {
-      ctx.fillStyle = "#461312";
-      ctx.fillRect(270, footerTop, 540, 1760 - footerTop);
-    }
-
+    // The newly uploaded artwork is the clean master. Keep every pixel of it intact;
+    // only draw the event-specific names and date in its reserved footer area.
     // Wait for the matching webfonts before drawing event-specific text.
     await Promise.all([
       document.fonts.load('italic 112px "Bodoni Moda"'),

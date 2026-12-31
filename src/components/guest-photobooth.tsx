@@ -551,14 +551,18 @@ export function GuestPhotobooth({
 
       if (voiceBlob && voiceAllowed) {
         setVoiceUploading(true);
-        const voiceForm = new FormData();
-        voiceForm.append("guestName", guest);
-        voiceForm.append("consent", "true");
-        voiceForm.append("duration", String(recordDurationRef.current));
-        voiceForm.append("audio", new File([voiceBlob], "voice-message.webm", { type: voiceBlob.type || "audio/webm" }));
-        const voiceResponse = await fetch(`/api/public/events/${event.slug}/voice`, { method: "POST", body: voiceForm });
-        const voiceResult = await voiceResponse.json();
-        if (!voiceResponse.ok) throw new Error(voiceResult.error || "Voice message gagal disimpan.");
+        try {
+          const voiceForm = new FormData();
+          voiceForm.append("guestName", guest);
+          voiceForm.append("consent", "true");
+          voiceForm.append("duration", String(recordDurationRef.current));
+          voiceForm.append("audio", new File([voiceBlob], "voice-message.webm", { type: voiceBlob.type || "audio/webm" }));
+          const voiceResponse = await fetch(`/api/public/events/${event.slug}/voice`, { method: "POST", body: voiceForm });
+          const voiceResult = await voiceResponse.json();
+          if (!voiceResponse.ok) throw new Error(voiceResult.error || "Voice message gagal disimpan.");
+        } finally {
+          setVoiceUploading(false);
+        }
       }
 
       setSaved(true);

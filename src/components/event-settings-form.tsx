@@ -17,7 +17,7 @@ const frameTemplates: Array<{ id: FrameTemplate; name: string; description: stri
   { id: "love-3", name: "Love Always · 3 Photos", description: "Artwork Maroon floral original, tiga foto dalam satu strip." },
 ];
 
-export function EventSettingsForm({ event }: { event: EventRecord }) {
+export function EventSettingsForm({ event, customArtworkEnabled = false }: { event: EventRecord; customArtworkEnabled?: boolean }) {
   const [names, setNames] = useState(event.couple_names);
   const [date, setDate] = useState(event.event_date || "");
   const [title, setTitle] = useState(event.welcome_title || "Be part of our story.");
@@ -31,7 +31,7 @@ export function EventSettingsForm({ event }: { event: EventRecord }) {
   );
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState("");\n  const [uploading, setUploading] = useState<string | null>(null);\n  const [artworkNotice, setArtworkNotice] = useState("");\n  const [artworks, setArtworks] = useState<Record<string, { url: string }>>((event.settings.custom_artworks as Record<string, { url: string }>) || {});\n\n  async function uploadArtwork(layout: "one" | "two" | "three", file?: File) {\n    if (!file) return;\n    setUploading(layout); setArtworkNotice(""); setError("");\n    try {\n      const form = new FormData(); form.append("layout", layout); form.append("artwork", file);\n      const response = await fetch(`/api/events/${event.id}/artwork`, { method: "POST", body: form });\n      const result = await response.json();\n      if (!response.ok) throw new Error(result.error || "Artwork gagal diunggah.");\n      setArtworks(current => ({ ...current, [layout]: result.artwork }));\n      setArtworkNotice(`Artwork ${layout === "one" ? "1 foto" : layout === "two" ? "2 foto" : "3 foto"} berhasil diunggah.`);\n    } catch (err) { setError(err instanceof Error ? err.message : "Upload gagal."); }\n    finally { setUploading(null); }\n  }
 
   async function save() {
     setBusy(true); setNotice(""); setError("");
@@ -96,6 +96,24 @@ export function EventSettingsForm({ event }: { event: EventRecord }) {
             {frameTemplate === template.id && <Check className="frame-template-check" size={16}/>}
           </button>)}
         </div>
+      </div>
+      <div className="setting-section custom-artwork-section">
+        <div className="setting-title"><ImageIcon size={17}/> Custom Artwork Studio</div>
+        {customArtworkEnabled ? <>
+          <p className="frame-template-help">Upload artwork PNG, JPG, atau WebP maksimal 8 MB. Artwork disimpan khusus untuk event ini.</p>
+          <div className="custom-artwork-upload-grid">
+            {([{ id: "one", label: "Artwork 1 foto" }, { id: "two", label: "Artwork 2 foto" }, { id: "three", label: "Artwork 3 foto" }] as const).map(item => <div className="custom-artwork-upload" key={item.id}>
+              <strong>{item.label}</strong>
+              {artworks[item.id]?.url && <img src={artworks[item.id].url} alt={item.label}/>}
+              <label className="button button-outline">
+                {uploading === item.id ? "Mengunggah…" : artworks[item.id] ? "Ganti artwork" : "Upload artwork"}
+                <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading !== null} onChange={e => { void uploadArtwork(item.id, e.target.files?.[0]); e.currentTarget.value = ""; }} hidden/>
+              </label>
+            </div>)}
+          </div>
+          {artworkNotice && <p className="success-text">{artworkNotice}</p>}
+          <p className="muted">Setelah upload, posisi area foto dan tulisan perlu dikalibrasi agar sesuai dengan desain artwork.</p>
+        </> : <div className="template-choice"><strong>Custom Artwork terkunci</strong><span>Fitur ini terbuka setelah add-on Custom Desain Frame dibeli dan pembayaran diverifikasi admin.</span><b>Add-on required</b></div>}
       </div>
       {error && <p className="error-text">{error}</p>}
       {notice && <p className="success-text"><Check size={14}/> {notice}</p>}

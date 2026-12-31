@@ -197,8 +197,8 @@ export function GuestPhotobooth({
   const recordDurationRef = useRef(0);
 
   const [step, setStep] = useState<
-    "welcome" | "name" | "layout" | "camera" | "review" | "developing" | "result" | "sending"
-  >("welcome");
+    "invitation" | "welcome" | "name" | "layout" | "camera" | "review" | "developing" | "result" | "sending"
+  >("invitation");
   const [guest, setGuest] = useState("");
   const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template && event.settings.frame_template in FRAME_STYLES ? event.settings.frame_template as keyof typeof FRAME_STYLES : "classic";
   const [layoutId, setLayoutId] = useState(event.settings?.frame_template === "love-2" ? "love-2" : event.settings?.frame_template === "love-3" ? "love-3" : "love-1");
@@ -645,6 +645,25 @@ export function GuestPhotobooth({
       </div>
 
       <div className="guest-content">
+        {step === "invitation" && (
+          <section className="guest-invitation" aria-label="Wedding invitation">
+            <p className="eyebrow">A PRIVATE INVITATION</p>
+            <div className="invitation-seal" aria-hidden="true">{event.couple_names.split("&").map((part) => part.trim()[0]).filter(Boolean).join(" & ")}</div>
+            <div className="invitation-envelope" aria-hidden="true">
+              <div className="invitation-letter">
+                <span className="invitation-script">{event.couple_names}</span>
+                <small>WITH LOVE, WE INVITE YOU</small>
+              </div>
+              <div className="invitation-flap" />
+            </div>
+            <h1>Open our <em>little story.</em></h1>
+            <p>Setiap momen bersama kamu berarti bagi kami. Buka undangan ini dan tinggalkan kenangan untuk hari istimewa kami.</p>
+            <button className="button button-dark button-full invitation-open" onClick={() => setStep("welcome")}>
+              Buka Undangan <ChevronRight size={17}/>
+            </button>
+          </section>
+        )}
+
         {step === "welcome" && (
           <section className="guest-welcome">
             <p className="eyebrow">A LITTLE SOMETHING TO REMEMBER</p>

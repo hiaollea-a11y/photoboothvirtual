@@ -220,3 +220,27 @@
 .voice-preview{display:grid;gap:8px;margin-top:14px;padding:12px;background:#fffaf5;border:1px solid #e3d7cb}
 .voice-preview span{font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
 .voice-preview audio{width:100%;height:36px}
+
+
+/* Event-wide wedding theme engine: one selected theme skins every guest step. */
+.guest-page{--wedding-bg:#f4eee5;--wedding-paper:#fffdf8;--wedding-ink:#453a34;--wedding-accent:#9b765b;--wedding-line:#d7c5b2;background:var(--wedding-bg);color:var(--wedding-ink);transition:background-color .3s ease,color .3s ease}
+.guest-page .guest-content{color:var(--wedding-ink)}
+.guest-page .guest-invitation,.guest-page .guest-welcome,.guest-page .guest-content>section{color:var(--wedding-ink)}
+.guest-page .guest-content .button-dark{background:var(--wedding-ink);border-color:var(--wedding-ink);color:var(--wedding-paper)}
+.guest-page .guest-content .eyebrow,.guest-page .guest-content h1 em{color:var(--wedding-accent)}
+.guest-page .invitation-seal{border-color:var(--wedding-accent);color:var(--wedding-accent)}
+.guest-page .invitation-envelope:before{background:var(--wedding-paper);border-color:var(--wedding-line)}
+.guest-page .invitation-letter{background:var(--wedding-paper);border-color:var(--wedding-line);color:var(--wedding-ink)}
+.guest-page .invitation-flap{background:linear-gradient(145deg,var(--wedding-line),var(--wedding-paper))}
+.guest-page .guest-couple-portrait{width:min(68vw,250px);aspect-ratio:4/5;margin:0 auto 22px;overflow:hidden;border:1px solid var(--wedding-line);padding:6px;background:var(--wedding-paper);box-shadow:0 14px 36px #00000012}
+.guest-page .guest-couple-portrait img{display:block;width:100%;height:100%;object-fit:cover}
+.guest-page .guest-couple-names{font:italic clamp(28px,7vw,42px)/1.12 'Playfair Display',Georgia,serif;margin:0 auto 12px;color:var(--wedding-ink)}
+.guest-page .guest-welcome h2{font:400 clamp(17px,4vw,22px)/1.4 'Playfair Display',Georgia,serif;margin:0 auto 14px;color:var(--wedding-accent)}
+.guest-theme-editorial{--wedding-bg:#f7f4ef;--wedding-paper:#fffefa;--wedding-ink:#302b2a;--wedding-accent:#9a806b;--wedding-line:#e3d9ce}
+.guest-theme-botanical{--wedding-bg:#e9eee6;--wedding-paper:#f8faf5;--wedding-ink:#34483c;--wedding-accent:#718a72;--wedding-line:#b9c9b7}
+.guest-theme-burgundy,.guest-theme-love-1,.guest-theme-love-2,.guest-theme-love-3{--wedding-bg:#542d37;--wedding-paper:#713d49;--wedding-ink:#fff7ef;--wedding-accent:#e4c9a7;--wedding-line:#b88d7e}
+.guest-theme-mono{--wedding-bg:#eeeeeb;--wedding-paper:#fff;--wedding-ink:#202020;--wedding-accent:#555;--wedding-line:#bdbdb8}
+.guest-theme-burgundy .guest-couple-portrait,.guest-theme-love-1 .guest-couple-portrait,.guest-theme-love-2 .guest-couple-portrait,.guest-theme-love-3 .guest-couple-portrait{box-shadow:0 16px 40px #17090c35}
+.couple-profile-upload{display:flex;justify-content:center;align-items:center;cursor:pointer;margin:10px 0}
+.couple-profile-upload-preview{display:block;width:min(100%,220px);aspect-ratio:4/5;object-fit:cover;border:1px solid var(--line);padding:5px;background:#fff}
+@media(prefers-reduced-motion:reduce){.guest-page{transition:none}}

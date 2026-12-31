@@ -479,8 +479,11 @@ export function GuestPhotobooth({
         setSaved(false);
         setPhoto(null);
         setPhotos([]);
+        setGuest("");
+        setConsent(false);
+        setVoicePreviewUrl(null);
         setMessage("");
-        setStep("welcome");
+        setStep("invitation");
       }, 2100);
     } catch (error) {
       setMessage(

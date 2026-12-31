@@ -244,3 +244,29 @@
 .couple-profile-upload{display:flex;justify-content:center;align-items:center;cursor:pointer;margin:10px 0}
 .couple-profile-upload-preview{display:block;width:min(100%,220px);aspect-ratio:4/5;object-fit:cover;border:1px solid var(--line);padding:5px;background:#fff}
 @media(prefers-reduced-motion:reduce){.guest-page{transition:none}}
+
+
+/* Theme tokens are consumed by every guest-flow control, not only the welcome screen. */
+.guest-page .guest-top{color:var(--wedding-ink);border-color:var(--wedding-line)}
+.guest-page .guest-content input:not([type=checkbox]),.guest-page .guest-content textarea,.guest-page .guest-content select{background:var(--wedding-paper);color:var(--wedding-ink);border-color:var(--wedding-line);accent-color:var(--wedding-accent)}
+.guest-page .guest-content input::placeholder,.guest-page .guest-content textarea::placeholder{color:var(--wedding-accent);opacity:.72}
+.guest-page .guest-content .button-outline,.guest-page .guest-content .text-link{color:var(--wedding-ink);border-color:var(--wedding-line);background:var(--wedding-paper)}
+.guest-page .guest-content .guest-layout-option{background:var(--wedding-paper);color:var(--wedding-ink);border-color:var(--wedding-line)}
+.guest-page .guest-content .guest-layout-option.is-selected{border-color:var(--wedding-accent);box-shadow:0 0 0 1px var(--wedding-accent)}
+.guest-page .guest-content .layout-thumb{background:var(--wedding-line)}
+.guest-page .guest-content .photo-filter-options button{background:var(--wedding-paper);color:var(--wedding-ink);border-color:var(--wedding-line)}
+.guest-page .guest-content .photo-filter-options button.is-selected{border-color:var(--wedding-accent);color:var(--wedding-ink);box-shadow:0 0 0 1px var(--wedding-accent)}
+.guest-page .guest-content .review-photo{background:var(--wedding-paper);border-color:var(--wedding-line)}
+.guest-page .guest-content .voice-preview{background:var(--wedding-paper);border-color:var(--wedding-line);color:var(--wedding-ink)}
+.guest-page .guest-content .guest-camera-actions .button{background:var(--wedding-paper);color:var(--wedding-ink);border-color:var(--wedding-line)}
+.guest-page .guest-content .guest-camera-actions .button-dark{background:var(--wedding-ink);color:var(--wedding-paper)}
+.guest-page .guest-content .guest-invitation>p:not(.eyebrow){color:var(--wedding-ink);opacity:.78}
+.guest-page .guest-content .guest-welcome>p{color:var(--wedding-ink);opacity:.82}
+.guest-page .guest-content .layout-swipe-hint{color:var(--wedding-accent)}
+.guest-page .guest-content .layout-swipe-hint span{color:var(--wedding-accent)}
+.guest-page .guest-content .envelope-card{background:var(--wedding-paper);border-color:var(--wedding-line);color:var(--wedding-ink)}
+.guest-page .guest-content .envelope-flap{background:linear-gradient(145deg,var(--wedding-line),var(--wedding-paper))}
+.guest-theme-burgundy .guest-content .layout-thumb-paper,.guest-theme-burgundy .guest-content .layout-thumb-paper:after{background:#3e2029}
+.guest-theme-burgundy .guest-content .guest-layout-option.is-selected{background:#7b4b55}
+.guest-theme-botanical .guest-content .guest-layout-option.is-selected{background:#dce7dc}
+.guest-theme-mono .guest-content .guest-layout-option.is-selected{background:#e3e3df}

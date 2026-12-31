@@ -189,6 +189,7 @@ export function GuestPhotobooth({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
@@ -209,6 +210,7 @@ export function GuestPhotobooth({
   const [photo, setPhoto] = useState<string | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const [cameraError, setCameraError] = useState("");
+  const [cameraFacing, setCameraFacing] = useState<"user" | "environment">("user");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -279,7 +281,7 @@ export function GuestPhotobooth({
 
       const media = await navigator.mediaDevices.getUserMedia({
         video: {
-          facingMode: "user",
+          facingMode: { ideal: cameraFacing },
           width: { ideal: 1280 },
           height: { ideal: 720 },
         },
@@ -298,6 +300,73 @@ export function GuestPhotobooth({
           : "Kamera tidak dapat diakses. Izinkan akses kamera lalu coba lagi."
       );
     }
+  }
+
+  async function switchCamera() {
+    const nextFacing = cameraFacing === "user" ? "environment" : "user";
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setCameraFacing(nextFacing);
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { exact: nextFacing },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+      streamRef.current = media;
+      setCameraError("");
+      const video = videoRef.current;
+      if (video) {
+        video.srcObject = media;
+        video.muted = true;
+        video.playsInline = true;
+        await video.play();
+      }
+    } catch (error) {
+      console.error("Switch camera error:", error);
+      setCameraError("Kamera tersebut tidak tersedia di perangkat ini. Kamera sebelumnya akan dicoba kembali.");
+      const fallback = cameraFacing;
+      try {
+        const media = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: fallback }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        streamRef.current = media;
+        if (videoRef.current) {
+          videoRef.current.srcObject = media;
+          await videoRef.current.play();
+        }
+      } catch {
+        setCameraError("Kamera tidak dapat diaktifkan. Periksa izin kamera browser.");
+      }
+    }
+  }
+
+  function handleGalleryFiles(files: FileList | null) {
+    if (!files?.length) return;
+    const remaining = Math.max(0, layoutCount - photos.length);
+    const selected = Array.from(files).filter((file) => file.type.startsWith("image/")).slice(0, remaining);
+    if (!selected.length) {
+      setCameraError("Pilih file gambar yang valid.");
+      return;
+    }
+    Promise.all(selected.map((file) => new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("Foto gagal dibaca."));
+      reader.readAsDataURL(file);
+    }))).then((sources) => {
+      const nextPhotos = [...photos, ...sources];
+      setPhotos(nextPhotos);
+      setCameraError("");
+      if (nextPhotos.length >= layoutCount) {
+        stopCamera();
+        setStep("review");
+      }
+    }).catch(() => setCameraError("Foto dari galeri gagal dibaca. Coba pilih ulang."));
   }
 
   function stopCamera() {
@@ -337,8 +406,10 @@ export function GuestPhotobooth({
     }
 
     context.save();
-    context.translate(width, 0);
-    context.scale(-1, 1);
+    if (cameraFacing === "user") {
+      context.translate(width, 0);
+      context.scale(-1, 1);
+    }
     context.drawImage(video, sx, sy, sw, sh, 0, 0, width, height);
     context.restore();
 
@@ -670,6 +741,26 @@ export function GuestPhotobooth({
             {cameraError && (
               <p className="error-text">{cameraError}</p>
             )}
+
+            <div className="guest-camera-actions">
+              <button type="button" className="button button-outline" onClick={switchCamera} disabled={capturing || busy} aria-label="Ganti kamera">
+                <RefreshCw size={15} /> Balik kamera
+              </button>
+              <button type="button" className="button button-outline" onClick={() => galleryInputRef.current?.click()} disabled={capturing || busy || photos.length >= layoutCount}>
+                <Upload size={15} /> Upload galeri
+              </button>
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(e) => {
+                  handleGalleryFiles(e.target.files);
+                  e.currentTarget.value = "";
+                }}
+              />
+            </div>
 
             <button
               className={`shutter ${capturing ? "is-capturing" : ""}`}

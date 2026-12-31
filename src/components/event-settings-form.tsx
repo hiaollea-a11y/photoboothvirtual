@@ -34,6 +34,9 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState<string | null>(null);
   const [artworkNotice, setArtworkNotice] = useState("");
+  const [couplePhoto, setCouplePhoto] = useState<string>(String((event.settings.couple_profile as any)?.photo_url || ""));
+  const [couplePhotoPosition, setCouplePhotoPosition] = useState<string>(String((event.settings.couple_profile as any)?.photo_position || "center"));
+  const [couplePhotoUploading, setCouplePhotoUploading] = useState(false);
   const [artworks, setArtworks] = useState<Record<string, any>>((event.settings.custom_artworks as Record<string, any>) || {});
   const [editLayout, setEditLayout] = useState<"one"|"two"|"three">("one");
   const [slot, setSlot] = useState({x:270,y:650,w:540,h:585});
@@ -53,6 +56,20 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
     finally { setUploading(null); }
   }
 
+  async function uploadCouplePhoto(file?: File) {
+    if (!file) return;
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) { setError("Gunakan JPG, PNG, atau WebP maksimal 8 MB."); return; }
+    setCouplePhotoUploading(true); setError(""); setArtworkNotice("");
+    try {
+      const form = new FormData(); form.append("photo", file); form.append("photoPosition", couplePhotoPosition);
+      const response = await fetch(`/api/events/${event.id}/couple-profile`, { method:"POST", body:form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Foto pasangan gagal diunggah.");
+      setCouplePhoto(result.photo_url); setArtworkNotice("Foto pasangan berhasil diperbarui.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Upload foto gagal."); }
+    finally { setCouplePhotoUploading(false); }
+  }
+
   async function save() {
     setBusy(true); setNotice(""); setError("");
     try {
@@ -69,6 +86,7 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
             max_voice_duration_seconds: 60,
             gallery_visibility: "private",
             frame_template: frameTemplate,
+            couple_profile: { photo_url: couplePhoto || null, photo_position: couplePhotoPosition },
             custom_artworks: artworks,
           },
         }),
@@ -89,6 +107,13 @@ export function EventSettingsForm({ event, customArtworkEnabled = false }: { eve
       <label>Event date</label><input type="date" value={date} onChange={e => setDate(e.target.value)}/>
       <label>Welcome title</label><input value={title} onChange={e => setTitle(e.target.value)} maxLength={100}/>
       <label>Welcome message</label><textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={500}/>
+      <div className="setting-section couple-profile-section">
+        <div className="setting-title"><ImageIcon size={17}/> Couple profile</div>
+        <p className="frame-template-help">Foto ini tampil setelah tamu membuka undangan. Admin maupun pasangan dapat mengunggah atau menggantinya dari dashboard event.</p>
+        {couplePhoto && <img className="couple-profile-upload-preview" src={couplePhoto} alt="Foto pasangan"/>}
+        <label className="button button-outline couple-photo-upload">{couplePhotoUploading ? "Mengunggah…" : couplePhoto ? "Ganti foto pasangan" : "Upload foto pasangan"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={couplePhotoUploading} hidden onChange={e=>{void uploadCouplePhoto(e.target.files?.[0]);e.currentTarget.value="";}}/></label>
+        <label>Posisi foto</label><select value={couplePhotoPosition} onChange={e=>setCouplePhotoPosition(e.target.value)}><option value="center">Tengah</option><option value="top">Atas</option><option value="bottom">Bawah</option></select>
+      </div>
       <div className="setting-section">
         <div className="setting-title"><Palette size={17}/> Guest experience</div>
         <label className="setting-toggle"><input type="checkbox" checked={allowVoice} disabled={event.package_key === "bronze"} onChange={e => setAllowVoice(e.target.checked)}/> Allow voice messages {event.package_key === "bronze" ? "(Silver/Gold only)" : ""}</label>

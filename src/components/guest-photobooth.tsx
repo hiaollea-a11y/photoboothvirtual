@@ -287,6 +287,7 @@ export function GuestPhotobooth({
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [saved, setSaved] = useState(false);
   const [voicePreviewUrl, setVoicePreviewUrl] = useState<string | null>(null);
+  const [voiceBlob, setVoiceBlob] = useState<Blob | null>(null);
 
   const voiceAllowed =
     event.package_key !== "bronze" &&
@@ -506,6 +507,7 @@ export function GuestPhotobooth({
     setGuest("");
     setConsent(false);
     setVoicePreviewUrl(null);
+    setVoiceBlob(null);
     setMessage("");
     setStep("invitation");
   }
@@ -547,6 +549,18 @@ export function GuestPhotobooth({
         throw new Error(result.error || "Foto gagal disimpan.");
       }
 
+      if (voiceBlob && voiceAllowed) {
+        setVoiceUploading(true);
+        const voiceForm = new FormData();
+        voiceForm.append("guestName", guest);
+        voiceForm.append("consent", "true");
+        voiceForm.append("duration", String(recordDurationRef.current));
+        voiceForm.append("audio", new File([voiceBlob], "voice-message.webm", { type: voiceBlob.type || "audio/webm" }));
+        const voiceResponse = await fetch(`/api/public/events/${event.slug}/voice`, { method: "POST", body: voiceForm });
+        const voiceResult = await voiceResponse.json();
+        if (!voiceResponse.ok) throw new Error(voiceResult.error || "Voice message gagal disimpan.");
+      }
+
       setSaved(true);
       setStep("sending");
     } catch (error) {
@@ -559,12 +573,11 @@ export function GuestPhotobooth({
   }
 
   async function startVoice() {
-    if (!consent) {
-      setMessage("Mohon setujui penyimpanan kenangan terlebih dahulu.");
-      return;
-    }
-
     try {
+      setConsent(false);
+      setVoiceBlob(null);
+      setVoicePreviewUrl(null);
+      setMessage("");
       const media = await navigator.mediaDevices.getUserMedia({
         audio: true,
       });
@@ -601,56 +614,9 @@ export function GuestPhotobooth({
         });
 
         if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+        setVoiceBlob(blob);
         setVoicePreviewUrl(URL.createObjectURL(blob));
-
-        if (demo) {
-          setMessage("Rekaman demo selesai. Audio tidak disimpan.");
-          return;
-        }
-
-        setVoiceUploading(true);
-
-        try {
-          const form = new FormData();
-          form.append("guestName", guest);
-          form.append("consent", "true");
-          form.append(
-            "duration",
-            String(recordDurationRef.current)
-          );
-          form.append(
-            "audio",
-            new File([blob], "voice-message.webm", {
-              type: blob.type,
-            })
-          );
-
-          const response = await fetch(
-            `/api/public/events/${event.slug}/voice`,
-            {
-              method: "POST",
-              body: form,
-            }
-          );
-
-          const result = await response.json();
-
-          if (!response.ok) {
-            throw new Error(
-              result.error || "Voice message gagal disimpan."
-            );
-          }
-
-          setMessage("Voice message berhasil disimpan. Terima kasih!");
-        } catch (error) {
-          setMessage(
-            error instanceof Error
-              ? error.message
-              : "Voice message gagal disimpan."
-          );
-        } finally {
-          setVoiceUploading(false);
-        }
+        setMessage(demo ? "Rekaman demo selesai. Audio tidak disimpan." : "Rekaman selesai. Setujui penyimpanan secara privat untuk mengirim memory.");
       };
 
       recorderRef.current = recorder;
@@ -999,15 +965,6 @@ export function GuestPhotobooth({
             
             {!saved && <button className="text-link frame-retake" onClick={() => { setPhoto(null); setPhotos([]); setPhotoAdjustments([]); setMessage(""); startCamera(); }}><RefreshCw size={14}/> Ambil ulang foto</button> }
 
-            <label className="consent-line">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              Saya setuju foto dan rekaman disimpan secara privat.
-            </label>
-
             {voiceAllowed && (
               <div className="voice-recorder">
                 <p className="eyebrow">LEAVE A VOICE WISH</p>
@@ -1037,6 +994,16 @@ export function GuestPhotobooth({
                 )}
               </div>
             )}
+
+            <label className={`consent-line ${voiceAllowed && !voicePreviewUrl ? "is-disabled" : ""}`}>
+              <input
+                type="checkbox"
+                checked={consent}
+                disabled={recording || voiceUploading || (voiceAllowed && !voicePreviewUrl)}
+                onChange={(e) => setConsent(e.target.checked)}
+              />
+              Saya setuju foto dan rekaman disimpan secara private.
+            </label>
 
             <button
               className="button button-dark button-full"

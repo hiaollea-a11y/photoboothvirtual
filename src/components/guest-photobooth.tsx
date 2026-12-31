@@ -884,58 +884,29 @@ export function GuestPhotobooth({
 
         {step === "sending" && (
           <section className="memory-print-result" aria-live="polite">
-            <p className="eyebrow">YOUR MEMORY IS READY</p>
-            <h1>Printing <em>your memory.</em></h1>
-            <p className="memory-print-subtitle">Satu kenangan kecil, untuk disimpan selamanya.</p>
-
-            <div className="memory-printer-scene" aria-label="Animasi foto sedang dicetak">
+            <div className="memory-printer-scene" aria-label="Kertas foto sedang keluar dari printer">
               <div className="memory-printer">
                 <div className="memory-printer-top"><span /><span /><span /></div>
                 <div className="memory-printer-display"><Printer size={19} /><small>EVERMEMORY</small></div>
                 <div className="memory-printer-slot" />
                 <div className="memory-printed-sheet">
-                  {photo && <img src={photo} alt="Hasil cetak foto photobooth" />}
+                  {photo && <img src={photo} alt="Foto kenangan yang baru dicetak" />}
                   <small>{event.couple_names}</small>
                 </div>
                 <div className="memory-printer-base" />
               </div>
             </div>
 
-            <div className="memory-print-details">
-              <div className="memory-print-photo">
+            {voiceAllowed && voicePreviewUrl && (
+              <div className="memory-print-voice">
                 <div className="memory-print-heading">
-                  <span>01</span>
-                  <strong>Your photo memory</strong>
-                  <Check size={15} />
+                  <Mic size={16} />
+                  <strong>Voice note</strong>
                 </div>
-                {photo && <img src={photo} alt="Foto kenangan yang berhasil dikirim" />}
-                <a className="button button-outline frame-download" href={photo || "#"} download={`evermemory-${event.slug}-memory.jpg`}>Download photo <Download size={15}/></a>
+                <audio controls preload="metadata" src={voicePreviewUrl} />
               </div>
-
-              {voiceAllowed && (
-                <div className="memory-print-voice">
-                  <div className="memory-print-heading">
-                    <span>02</span>
-                    <strong>Your voice message</strong>
-                    <Check size={15} />
-                  </div>
-                  {voicePreviewUrl ? (
-                    <>
-                      <p>Pesan suara untuk kedua mempelai.</p>
-                      <audio controls preload="metadata" src={voicePreviewUrl} />
-                    </>
-                  ) : (
-                    <p className="memory-no-voice">Tidak ada pesan suara pada memory ini.</p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <h2 className="memory-thank-you">Thank you, {guest}.</h2>
-            <p className="memory-print-subtitle">Terima kasih sudah menjadi bagian dari cerita {event.couple_names}.</p>
-            <button className="button button-dark button-full memory-finish-button" onClick={finishGuestSession}>
-              Selesai <Heart size={15} />
-            </button>
+            )}
+            <button className="memory-finish-button" onClick={finishGuestSession}>Selesai</button>
           </section>
         )}
 

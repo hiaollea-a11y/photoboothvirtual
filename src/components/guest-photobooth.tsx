@@ -104,14 +104,14 @@ async function composePhotoFrame(
 
     // Remove the original footer lettering only, leaving the corner artwork intact.
     // For the textured two-photo design, reuse its own blank paper texture.
-    const footerTop = 1360;
+    const footerTop = layoutId === "love-1" ? 1360 : layoutId === "love-2" ? 1415 : 1485;
     if (layoutId === "love-2") {
       for (let y = footerTop; y < 1760; y += 40) {
         ctx.drawImage(artwork, 270, 270, 540, 40, 270, y, 540, 40);
       }
     } else {
       ctx.fillStyle = "#461312";
-      ctx.fillRect(270, footerTop, 540, 400);
+      ctx.fillRect(270, footerTop, 540, 1760 - footerTop);
     }
 
     // Wait for the matching webfonts before drawing event-specific text.

@@ -79,7 +79,7 @@ export function EventSettingsForm({ event }: { event: EventRecord }) {
       </div>
       <div className="setting-section frame-template-section">
         <div className="setting-title"><ImageIcon size={17}/> Choose your photo frame</div>
-        <p className="frame-template-help">Pilih satu template untuk event ini. Setiap tamu akan mengambil 3 foto, lalu sistem menyusunnya otomatis ke dalam satu frame.</p>
+        <p className="frame-template-help">Pilih desain frame untuk event ini. Tamu dapat memilih susunan 1, 2, atau 3 foto sebelum mengambil gambar.</p>
         <div className="frame-template-grid">
           {frameTemplates.map((template) => <button
             type="button"

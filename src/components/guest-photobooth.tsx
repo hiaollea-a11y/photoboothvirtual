@@ -98,6 +98,35 @@ async function composePhotoFrame(
     });
     ctx.filter = "none";
     ctx.drawImage(artwork, 0, 0, 1080, 1920);
+
+    // Replace the sample couple label and printed sample date with event data.
+    // The central footer is a flat maroon field; floral ornaments stay untouched.
+    ctx.fillStyle = "#451312";
+    ctx.fillRect(205, 1378, 670, 370);
+
+    // Wait for the matching webfonts before drawing text into the canvas.
+    await Promise.all([
+      document.fonts.load('italic 112px "Bodoni Moda"'),
+      document.fonts.load('300 30px "Jost"'),
+      document.fonts.load('400 100px "Allura"'),
+    ]);
+
+    const names = coupleNames.trim().slice(0, 48) || "Bride & Groom";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#fff5e9";
+    let nameSize = 112;
+    ctx.font = `italic ${nameSize}px "Bodoni Moda", "Cormorant Garamond", Georgia, serif`;
+    while (ctx.measureText(names).width > 620 && nameSize > 48) {
+      nameSize -= 2;
+      ctx.font = `italic ${nameSize}px "Bodoni Moda", "Cormorant Garamond", Georgia, serif`;
+    }
+    ctx.fillText(names, 540, 1590, 620);
+
+    ctx.fillStyle = "#f5e9dc";
+    ctx.font = '300 30px "Jost", "Helvetica Neue", Arial, sans-serif';
+    ctx.fillText(dateLabel.toUpperCase(), 540, 1708, 620);
+
     return canvas.toDataURL("image/jpeg", 0.95);
   }
 

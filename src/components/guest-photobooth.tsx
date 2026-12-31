@@ -905,15 +905,6 @@ export function GuestPhotobooth({
               Saya setuju foto dan rekaman disimpan secara privat.
             </label>
 
-            <button
-              className="button button-dark button-full"
-              disabled={busy || saved || !consent}
-              onClick={savePhoto}
-            >
-              {busy ? "Mengirim…" : "Kirim Memory"}
-              <Upload size={16} />
-            </button>
-
             {voiceAllowed && (
               <div className="voice-recorder">
                 <p className="eyebrow">LEAVE A VOICE WISH</p>
@@ -937,6 +928,15 @@ export function GuestPhotobooth({
                 )}
               </div>
             )}
+
+            <button
+              className="button button-dark button-full"
+              disabled={busy || saved || !consent}
+              onClick={savePhoto}
+            >
+              {busy ? "Mengirim…" : "Kirim Memory"}
+              <Upload size={16} />
+            </button>
 
             {message && (
               <p className="guest-feedback">{message}</p>

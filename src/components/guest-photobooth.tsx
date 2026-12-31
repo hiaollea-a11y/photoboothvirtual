@@ -99,32 +99,46 @@ async function composePhotoFrame(
     ctx.filter = "none";
     ctx.drawImage(artwork, 0, 0, 1080, 1920);
 
-    // Replace the sample couple label and printed sample date with event data.
-    // The central footer is a flat maroon field; floral ornaments stay untouched.
-    ctx.fillStyle = "#451312";
-    ctx.fillRect(205, 1378, 670, 370);
+    // Clear only the footer text area. Keep a safe gap below the third photo
+    // and preserve the lower-corner floral ornaments.
+    const footerTop = 1485;
+    ctx.fillStyle = layoutId === "love-2" ? "#431d1d" : "#461312";
+    ctx.fillRect(205, footerTop, 670, 300);
+    if (layoutId === "love-2") {
+      // Recreate the subtle horizontal paper grain of the two-photo artwork.
+      ctx.save();
+      ctx.globalAlpha = 0.10;
+      ctx.strokeStyle = "#b58a83";
+      ctx.lineWidth = 1;
+      for (let y = footerTop + 3; y < 1785; y += 5) {
+        ctx.beginPath();
+        ctx.moveTo(205, y);
+        ctx.lineTo(875, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
-    // Wait for the matching webfonts before drawing text into the canvas.
+    // Wait for the matching webfonts before drawing event-specific text.
     await Promise.all([
       document.fonts.load('italic 112px "Bodoni Moda"'),
       document.fonts.load('300 30px "Jost"'),
-      document.fonts.load('400 100px "Allura"'),
     ]);
 
     const names = coupleNames.trim().slice(0, 48) || "Bride & Groom";
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = "#fff5e9";
-    let nameSize = 112;
+    let nameSize = 104;
     ctx.font = `italic ${nameSize}px "Bodoni Moda", "Cormorant Garamond", Georgia, serif`;
-    while (ctx.measureText(names).width > 620 && nameSize > 48) {
+    while (ctx.measureText(names).width > 620 && nameSize > 44) {
       nameSize -= 2;
       ctx.font = `italic ${nameSize}px "Bodoni Moda", "Cormorant Garamond", Georgia, serif`;
     }
-    ctx.fillText(names, 540, 1590, 620);
+    ctx.fillText(names, 540, 1610, 620);
 
     ctx.fillStyle = "#f5e9dc";
-    ctx.font = '300 30px "Jost", "Helvetica Neue", Arial, sans-serif';
+    ctx.font = '300 29px "Jost", "Helvetica Neue", Arial, sans-serif';
     ctx.fillText(dateLabel.toUpperCase(), 540, 1708, 620);
 
     return canvas.toDataURL("image/jpeg", 0.95);

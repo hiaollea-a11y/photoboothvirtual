@@ -188,3 +188,8 @@
 .artwork-calibrator-preview>div{position:absolute;border:2px solid #16a36a;background:rgba(22,163,106,.16);box-sizing:border-box}
 .artwork-calibrator-preview>span{position:absolute;left:0;width:100%;text-align:center;color:#16a36a;font-size:10px;text-shadow:0 1px 2px white}
 .artwork-calibrator-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+
+
+.guest-camera-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.guest-camera-actions .button{min-height:42px;padding:10px 14px;font-size:12px}
+@media(max-width:480px){.guest-camera-actions{gap:8px}.guest-camera-actions .button{flex:1;min-width:0;justify-content:center;padding:10px 8px;font-size:11px}}

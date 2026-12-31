@@ -179,3 +179,12 @@
 .custom-artwork-upload img{width:100%;aspect-ratio:9/16;object-fit:contain;background:#f2ece7;border-radius:8px}
 .custom-artwork-upload label{display:flex;justify-content:center;align-items:center;text-align:center;cursor:pointer;font-size:12px;padding:10px 8px}
 @media(max-width:640px){.custom-artwork-upload-grid{grid-template-columns:1fr}.custom-artwork-upload{display:grid;grid-template-columns:1fr 92px;align-items:center}.custom-artwork-upload strong{grid-column:1/-1}.custom-artwork-upload img{grid-column:2;grid-row:2/4;max-height:150px}}
+
+
+.artwork-calibrator{margin-top:18px;padding:14px;border:1px solid var(--line,#e7ded5);border-radius:12px}
+.artwork-calibrator>label,.artwork-calibrator-fields label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted,#766b63)}
+.artwork-calibrator select,.artwork-calibrator-fields input{width:100%;min-width:0;padding:9px;border:1px solid #ddd2c8;border-radius:8px;background:#fff;color:#352b28}
+.artwork-calibrator-preview{position:relative;width:min(100%,240px);aspect-ratio:9/16;margin:14px auto;background-color:#eee8e2;background-size:100% 100%;background-position:center;background-repeat:no-repeat;border:1px solid #d8ccc2}
+.artwork-calibrator-preview>div{position:absolute;border:2px solid #16a36a;background:rgba(22,163,106,.16);box-sizing:border-box}
+.artwork-calibrator-preview>span{position:absolute;left:0;width:100%;text-align:center;color:#16a36a;font-size:10px;text-shadow:0 1px 2px white}
+.artwork-calibrator-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}

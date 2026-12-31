@@ -47,13 +47,76 @@ const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
   "love-3": { label: "Love Always · three photos", format: "portrait", width: 1080, height: 1920, captureCount: 3, positions: [{x:290,y:356,w:500,h:334,photoIndex:0},{x:290,y:737,w:500,h:333,photoIndex:1},{x:290,y:1117,w:500,h:333,photoIndex:2}] },
 };
 
+type PhotoAdjustment = { scale: number; x: number; y: number };
+
+function PhotoAdjuster({
+  source, index, filter, aspectRatio, value, onChange,
+}: {
+  source: string; index: number; filter: "original" | "mono" | "warm";
+  aspectRatio: string; value: PhotoAdjustment; onChange: (next: PhotoAdjustment) => void;
+}) {
+  const pointers = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const gesture = useRef<{ x: number; y: number; distance: number; scale: number; offsetX: number; offsetY: number } | null>(null);
+  const distance = (a: {x:number;y:number}, b: {x:number;y:number}) => Math.hypot(a.x-b.x,a.y-b.y);
+  const midpoint = (a: {x:number;y:number}, b: {x:number;y:number}) => ({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+
+  return (
+    <div className="photo-adjust-card">
+      <div
+        className="photo-adjust-viewport"
+        style={{ aspectRatio }}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          pointers.current.set(event.pointerId, {x:event.clientX,y:event.clientY});
+          const pts = Array.from(pointers.current.values());
+          const mid = pts.length > 1 ? midpoint(pts[0],pts[1]) : pts[0];
+          gesture.current = {x:mid.x,y:mid.y,distance:pts.length>1?distance(pts[0],pts[1]):0,scale:value.scale,offsetX:value.x,offsetY:value.y};
+        }}
+        onPointerMove={(event) => {
+          if (!pointers.current.has(event.pointerId)) return;
+          pointers.current.set(event.pointerId,{x:event.clientX,y:event.clientY});
+          const pts = Array.from(pointers.current.values());
+          const start = gesture.current;
+          if (!start || !pts.length) return;
+          const mid = pts.length>1?midpoint(pts[0],pts[1]):pts[0];
+          const zoom = pts.length>1 && start.distance>0 ? distance(pts[0],pts[1])/start.distance : 1;
+          onChange({
+            scale:Math.max(1,Math.min(3,start.scale*zoom)),
+            x:Math.max(-100,Math.min(100,start.offsetX+(mid.x-start.x)/Math.max(1,event.currentTarget.clientWidth)*100)),
+            y:Math.max(-100,Math.min(100,start.offsetY+(mid.y-start.y)/Math.max(1,event.currentTarget.clientHeight)*100)),
+          });
+        }}
+        onPointerUp={(event) => {
+          pointers.current.delete(event.pointerId);
+          const pts=Array.from(pointers.current.values());
+          if (pts.length) {
+            const mid=pts.length>1?midpoint(pts[0],pts[1]):pts[0];
+            gesture.current={x:mid.x,y:mid.y,distance:pts.length>1?distance(pts[0],pts[1]):0,scale:value.scale,offsetX:value.x,offsetY:value.y};
+          } else gesture.current=null;
+        }}
+        onPointerCancel={(event) => { pointers.current.delete(event.pointerId); gesture.current=null; }}
+      >
+        <img
+          src={source}
+          alt={`Adjust photo ${index+1}`}
+          className={`photo-adjust-image filter-${filter}`}
+          draggable={false}
+          style={{transform:`translate(${value.x}%, ${value.y}%) scale(${value.scale})`}}
+        />
+      </div>
+      <div className="photo-adjust-footer"><span>PHOTO {String(index+1).padStart(2,"0")}</span><button type="button" onClick={()=>onChange({scale:1,x:0,y:0})}>Reset</button></div>
+    </div>
+  );
+}
+
 async function composePhotoFrame(
   photoSources: string[],
   coupleNames: string,
   dateLabel: string,
   template: keyof typeof FRAME_STYLES,
   layoutId: string,
-  photoFilter: "original" | "mono" | "warm"
+  photoFilter: "original" | "mono" | "warm",
+  adjustments: PhotoAdjustment[]
 ): Promise<string> {
   // Custom artwork is the top layer: photos are painted into its openings first,
   // then the original 1080x1920 PNG is drawn unchanged over them.
@@ -82,27 +145,27 @@ async function composePhotoFrame(
       image.onerror = reject;
       image.src = custom.src;
     });
-    ctx.filter = "none";
-    ctx.drawImage(artwork, 0, 0, 1080, 1920);
-
-    // Captured photos replace the sample placeholders inside the supplied artwork.
-    // Artwork around each opening remains exactly as designed.
+    // Paint each adjusted guest photo into its opening first, then lay the
+    // original artwork over it so the complete frame is preserved in the print.
     custom.slots.forEach((slot, index) => {
       const source = images[index];
       if (!source) return;
-      const sourceRatio = source.width / source.height;
-      const targetRatio = slot.w / slot.h;
-      let sx = 0, sy = 0, sw = source.width, sh = source.height;
-      if (sourceRatio > targetRatio) { sw = source.height * targetRatio; sx = (source.width - sw) / 2; }
-      else { sh = source.width / targetRatio; sy = (source.height - sh) / 2; }
+      const cover = Math.max(slot.w/source.width,slot.h/source.height);
+      const adjustment = adjustments[index] || {scale:1,x:0,y:0};
+      const drawW = source.width*cover*adjustment.scale;
+      const drawH = source.height*cover*adjustment.scale;
+      const drawX = slot.x+(slot.w-drawW)/2+(adjustment.x/100)*slot.w;
+      const drawY = slot.y+(slot.h-drawH)/2+(adjustment.y/100)*slot.h;
       ctx.save();
       ctx.beginPath();
       ctx.rect(slot.x, slot.y, slot.w, slot.h);
       ctx.clip();
       ctx.filter = photoFilter === "mono" ? "grayscale(1)" : photoFilter === "warm" ? "sepia(.22) saturate(1.12) contrast(1.03)" : "none";
-      ctx.drawImage(source, sx, sy, sw, sh, slot.x, slot.y, slot.w, slot.h);
+      ctx.drawImage(source,drawX,drawY,drawW,drawH);
       ctx.restore();
     });
+    ctx.filter = "none";
+    ctx.drawImage(artwork, 0, 0, 1080, 1920);
 
     // The newly uploaded artwork is the clean master. Keep every pixel of it intact;
     // only draw the event-specific names and date in its reserved footer area.
@@ -151,13 +214,13 @@ async function composePhotoFrame(
   ctx.fillStyle = "#f7f0e7"; ctx.fillRect(260, top, 680, bottom - top);
   layout.positions.forEach(({x,y,w,h,photoIndex}) => {
     const source = images[photoIndex]; if (!source) return;
-    const sourceRatio = source.width / source.height, targetRatio = w / h;
-    let sx = 0, sy = 0, sw = source.width, sh = source.height;
-    if (sourceRatio > targetRatio) { sw = source.height * targetRatio; sx = (source.width - sw) / 2; }
-    else { sh = source.width / targetRatio; sy = (source.height - sh) / 2; }
-    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    const cover = Math.max(w/source.width,h/source.height);
+    const adjustment = adjustments[photoIndex] || {scale:1,x:0,y:0};
+    const drawW=source.width*cover*adjustment.scale, drawH=source.height*cover*adjustment.scale;
+    const drawX=x+(w-drawW)/2+(adjustment.x/100)*w, drawY=y+(h-drawH)/2+(adjustment.y/100)*h;
+    ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
     ctx.filter = photoFilter === "mono" ? "grayscale(1)" : photoFilter === "warm" ? "sepia(.22) saturate(1.12) contrast(1.03)" : "none";
-    ctx.drawImage(source, sx, sy, sw, sh, x, y, w, h); ctx.restore();
+    ctx.drawImage(source,drawX,drawY,drawW,drawH); ctx.restore();
   });
   ctx.fillStyle = ink; ctx.font = 'italic 82px "Brush Script MT", "Segoe Script", cursive'; ctx.fillText("Bride & Groom", 600, 1430, 930);
   ctx.font = '500 58px Georgia, "Times New Roman", serif'; ctx.fillText(names, 600, 1515, 900);
@@ -214,6 +277,7 @@ export function GuestPhotobooth({
   const [consent, setConsent] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [photoAdjustments, setPhotoAdjustments] = useState<PhotoAdjustment[]>([]);
   const [cameraError, setCameraError] = useState("");
   const [cameraFacing, setCameraFacing] = useState<"user" | "environment">("user");
   const [message, setMessage] = useState("");
@@ -367,6 +431,7 @@ export function GuestPhotobooth({
     }))).then((sources) => {
       const nextPhotos = [...photos, ...sources];
       setPhotos(nextPhotos);
+      setPhotoAdjustments(nextPhotos.map((_,i)=>photoAdjustments[i] || {scale:1,x:0,y:0}));
       setCameraError("");
       if (nextPhotos.length >= layoutCount) {
         stopCamera();
@@ -422,6 +487,7 @@ export function GuestPhotobooth({
     const captured = canvas.toDataURL("image/jpeg", 0.82);
     const nextPhotos = [...photos, captured];
     setPhotos(nextPhotos);
+    setPhotoAdjustments(nextPhotos.map((_,i)=>photoAdjustments[i] || {scale:1,x:0,y:0}));
     setCameraError("");
 
     if (nextPhotos.length < layoutCount) return;
@@ -435,6 +501,7 @@ export function GuestPhotobooth({
     setSaved(false);
     setPhoto(null);
     setPhotos([]);
+    setPhotoAdjustments([]);
     setGuest("");
     setConsent(false);
     setVoicePreviewUrl(null);
@@ -838,13 +905,14 @@ export function GuestPhotobooth({
             <p className="eyebrow">YOUR MOMENT, YOUR STYLE</p>
             <h1>Looking <em>lovely.</em></h1>
             <p>Periksa hasil jepretanmu, lalu pilih nuansa foto sebelum disusun ke dalam frame.</p>
-            <div className="review-photo-grid">
-              {photos.map((source, index) => (
-                <div className="review-photo" key={index}>
-                  <img src={source} alt={`Photo ${index + 1}`} className={`filter-${photoFilter}`} />
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                </div>
-              ))}
+            <p className="photo-adjust-instruction">Geser untuk mengatur posisi foto, lalu cubit dengan dua jari untuk zoom.</p>
+            <div className="photo-adjust-grid">
+              {photos.map((source, index) => {
+                const slots = layoutId.startsWith("love-")
+                  ? (layoutId === "love-1" ? [{w:540,h:585}] : layoutId === "love-2" ? [{w:480,h:482},{w:480,h:484}] : [{w:500,h:334},{w:500,h:333},{w:500,h:333}])
+                  : PHOTO_LAYOUTS[layoutId].positions.map(({w,h})=>({w,h}));
+                return <PhotoAdjuster key={index} source={source} index={index} filter={photoFilter} aspectRatio={`${slots[index]?.w || 4}/${slots[index]?.h || 5}`} value={photoAdjustments[index] || {scale:1,x:0,y:0}} onChange={(next)=>setPhotoAdjustments(current=>current.map((item,i)=>i===index?next:item))} />;
+              })}
             </div>
             <div className="photo-filter-options" aria-label="Photo filters">
               <button type="button" className={photoFilter === "original" ? "is-selected" : ""} onClick={() => setPhotoFilter("original")}><i className="filter-swatch filter-original"/>Original</button>
@@ -855,7 +923,7 @@ export function GuestPhotobooth({
               setBusy(true);
               setMessage("Menyusun kenanganmu…");
               try {
-                const framed = await composePhotoFrame(photos, event.couple_names, dateLabel, frameTemplate, layoutId, photoFilter);
+                const framed = await composePhotoFrame(photos, event.couple_names, dateLabel, frameTemplate, layoutId, photoFilter, photoAdjustments);
                 setPhoto(framed);
                 setMessage("");
                 setStep("developing");
@@ -866,7 +934,7 @@ export function GuestPhotobooth({
                 setBusy(false);
               }
             }}>{busy ? "Menyusun…" : "Create my memory"} <ChevronRight size={17}/></button>
-            <button className="text-link" onClick={() => { setPhotos([]); setPhoto(null); setPhotoFilter("original"); startCamera(); }}><RefreshCw size={14}/> Retake photos</button>
+            <button className="text-link" onClick={() => { setPhotos([]); setPhotoAdjustments([]); setPhoto(null); setPhotoFilter("original"); startCamera(); }}><RefreshCw size={14}/> Retake photos</button>
           </section>
         )}
 
@@ -906,6 +974,7 @@ export function GuestPhotobooth({
                 <audio controls preload="metadata" src={voicePreviewUrl} />
               </div>
             )}
+            <a className="button button-outline frame-download memory-final-download" href={photo || "#"} download={`evermemory-${event.slug}-memory.jpg`}><Download size={15}/> Download photo</a>
             <button className="memory-finish-button" onClick={finishGuestSession}>Selesai</button>
           </section>
         )}
@@ -926,8 +995,8 @@ export function GuestPhotobooth({
               alt={`Your Evermemory layout ${layoutId} wedding frame`}
             />
             <p className="frame-result-caption">Kenanganmu siap disimpan ke galeri privat pasangan.</p>
-            <a className="button button-outline frame-download" href={photo} download={`evermemory-${event.slug}-memory.jpg`}>Download photo <Download size={15}/></a>
-            {!saved && <button className="text-link frame-retake" onClick={() => { setPhoto(null); setPhotos([]); setMessage(""); startCamera(); }}><RefreshCw size={14}/> Ambil ulang foto</button> }
+            
+            {!saved && <button className="text-link frame-retake" onClick={() => { setPhoto(null); setPhotos([]); setPhotoAdjustments([]); setMessage(""); startCamera(); }}><RefreshCw size={14}/> Ambil ulang foto</button> }
 
             <label className="consent-line">
               <input

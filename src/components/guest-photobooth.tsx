@@ -600,7 +600,7 @@ export function GuestPhotobooth({
             <p>Pilih bentuk cetakan dan susunan foto favoritmu.</p>
             <p className="layout-swipe-hint">Geser untuk melihat pilihan layout <span aria-hidden="true">→</span></p>
             <div className="guest-layout-gallery">
-              {(Object.entries(PHOTO_LAYOUTS) as [string, LayoutDefinition][]).map(([id, layout]) => (
+              {(Object.entries(PHOTO_LAYOUTS) as [string, LayoutDefinition][]).filter(([id]) => id.startsWith("love-")).map(([id, layout]) => (
                 <button type="button" key={id} className={`guest-layout-option ${layoutId === id ? "is-selected" : ""}`} onClick={() => setLayoutId(id)} aria-pressed={layoutId === id}>
                   <span className={`layout-thumb layout-thumb-${layout.format} layout-thumb-${id.toLowerCase()}`}>
                     <span className="layout-thumb-paper">

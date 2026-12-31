@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Allura&family=Bodoni+Moda:ital,opsz,wght@1,6..96,400..700&family=Jost:wght@300;400&display=swap");
+
 /* Three-photo frame template library */
 .frame-template-help{font-size:10px;line-height:1.7;color:var(--muted);margin:9px 0 16px}
 .frame-template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}

@@ -13,6 +13,9 @@ const schema = z.object({
     max_photos_per_submission: z.number().int().min(1).max(5), max_voice_duration_seconds: z.number().int().min(10).max(60),
     gallery_visibility: z.literal("private"),
     frame_template: z.enum(["classic", "editorial", "botanical", "burgundy", "mono", "love-1", "love-2", "love-3"]),
+    wedding_theme: z.enum(["classic", "editorial", "botanical", "burgundy", "mono"]).default("classic"),
+    couple_profile: z.object({ photo_url: z.string().url().nullable().optional(), photo_position: z.enum(["center", "top", "bottom"]).optional() }).optional(),
+    custom_artworks: z.record(z.string(), z.unknown()).optional(),
   }),
 });
 

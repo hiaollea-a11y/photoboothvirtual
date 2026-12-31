@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Check, Palette, Type, Image as ImageIcon } from "lucide-react";
 import "@/app/frame-templates.css";
 
-type FrameTemplate = "classic" | "editorial" | "botanical" | "burgundy" | "mono";
+type FrameTemplate = "classic" | "editorial" | "botanical" | "burgundy" | "mono" | "love-1" | "love-2" | "love-3";
 type EventRecord = { id: string; couple_names: string; event_date: string | null; welcome_title: string | null; welcome_message: string | null; settings: Record<string, unknown>; package_key: string | null };
 
 const frameTemplates: Array<{ id: FrameTemplate; name: string; description: string }> = [
@@ -12,6 +12,9 @@ const frameTemplates: Array<{ id: FrameTemplate; name: string; description: stri
   { id: "botanical", name: "Botanical Garden", description: "Warna sage dengan detail natural." },
   { id: "burgundy", name: "Burgundy Romance", description: "Warna burgundy untuk kesan romantis." },
   { id: "mono", name: "Modern Monochrome", description: "Hitam-putih minimalis dan timeless." },
+  { id: "love-1", name: "Love Always · 1 Photo", description: "Artwork Maroon floral original, satu foto portrait." },
+  { id: "love-2", name: "Love Always · 2 Photos", description: "Artwork Maroon floral original, dua foto vertikal." },
+  { id: "love-3", name: "Love Always · 3 Photos", description: "Artwork Maroon floral original, tiga foto dalam satu strip." },
 ];
 
 export function EventSettingsForm({ event }: { event: EventRecord }) {
@@ -87,7 +90,7 @@ export function EventSettingsForm({ event }: { event: EventRecord }) {
           >
             <span className={`frame-template-preview frame-${template.id}`}>
               <i/><i/><i/>
-              <b>{names || "A & B"}</b>
+              <b>{template.id.startsWith("love-") ? "Love Always" : (names || "A & B")}</b>
             </span>
             <span className="frame-template-option-copy"><strong>{template.name}</strong><small>{template.description}</small></span>
             {frameTemplate === template.id && <Check className="frame-template-check" size={16}/>}

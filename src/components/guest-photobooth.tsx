@@ -99,25 +99,11 @@ async function composePhotoFrame(
     ctx.filter = "none";
     ctx.drawImage(artwork, 0, 0, 1080, 1920);
 
-    // Clear only the footer text area. Keep a safe gap below the third photo
-    // and preserve the lower-corner floral ornaments.
-    const footerTop = 1485;
+    // Replace only the original footer lettering area; do not add or redraw
+    // any decorative elements. Keep the artwork's existing ornaments intact.
+    const footerTop = layoutId === "love-1" ? 1360 : 1485;
     ctx.fillStyle = layoutId === "love-2" ? "#431d1d" : "#461312";
     ctx.fillRect(205, footerTop, 670, 300);
-    if (layoutId === "love-2") {
-      // Recreate the subtle horizontal paper grain of the two-photo artwork.
-      ctx.save();
-      ctx.globalAlpha = 0.10;
-      ctx.strokeStyle = "#b58a83";
-      ctx.lineWidth = 1;
-      for (let y = footerTop + 3; y < 1785; y += 5) {
-        ctx.beginPath();
-        ctx.moveTo(205, y);
-        ctx.lineTo(875, y);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
 
     // Wait for the matching webfonts before drawing event-specific text.
     await Promise.all([

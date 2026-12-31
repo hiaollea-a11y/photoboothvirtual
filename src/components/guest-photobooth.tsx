@@ -148,7 +148,7 @@ type PublicEvent = {
     allow_camera?: boolean;
     allow_voice_message?: boolean;
     max_voice_duration_seconds?: number;
-    frame_template?: "classic" | "editorial" | "botanical" | "burgundy" | "mono";
+    frame_template?: "classic" | "editorial" | "botanical" | "burgundy" | "mono" | "love-1" | "love-2" | "love-3";
   };
 };
 

@@ -887,10 +887,8 @@ export function GuestPhotobooth({
               onClick={savePhoto}
             >
               {busy
-                ? "Menyimpan…"
-                : saved
-                  ? "Foto tersimpan"
-                  : "Simpan foto"}
+                ? "Mengirim…"
+                : "Kirim Memory"}
               <Upload size={16} />
             </button>
 

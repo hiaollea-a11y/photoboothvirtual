@@ -40,6 +40,9 @@ const PHOTO_LAYOUTS: Record<string, LayoutDefinition> = {
     {x:285,y:660,w:630,h:225,photoIndex:1},
     {x:285,y:900,w:630,h:225,photoIndex:2},
   ]},
+  "love-1": { label: "Love Always · single portrait", format: "portrait", width: 1080, height: 1920, captureCount: 1, positions: [{x:270,y:650,w:540,h:585,photoIndex:0}] },
+  "love-2": { label: "Love Always · two photos", format: "portrait", width: 1080, height: 1920, captureCount: 2, positions: [{x:300,y:414,w:480,h:482,photoIndex:0},{x:300,y:916,w:480,h:484,photoIndex:1}] },
+  "love-3": { label: "Love Always · three photos", format: "portrait", width: 1080, height: 1920, captureCount: 3, positions: [{x:290,y:356,w:500,h:334,photoIndex:0},{x:290,y:737,w:500,h:333,photoIndex:1},{x:290,y:1117,w:500,h:333,photoIndex:2}] },
 };
 
 async function composePhotoFrame(
@@ -169,7 +172,7 @@ export function GuestPhotobooth({
   >("welcome");
   const [guest, setGuest] = useState("");
   const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template && event.settings.frame_template in FRAME_STYLES ? event.settings.frame_template as keyof typeof FRAME_STYLES : "classic";
-  const [layoutId, setLayoutId] = useState(event.settings?.frame_template === "love-2" ? "love-2" : event.settings?.frame_template === "love-3" ? "love-3" : event.settings?.frame_template === "love-1" ? "love-1" : "P");
+  const [layoutId, setLayoutId] = useState(event.settings?.frame_template === "love-2" ? "love-2" : event.settings?.frame_template === "love-3" ? "love-3" : "love-1");
   const layoutCount = layoutId === "love-1" ? 1 : layoutId === "love-2" ? 2 : layoutId === "love-3" ? 3 : PHOTO_LAYOUTS[layoutId].captureCount;
   const [photoFilter, setPhotoFilter] = useState<"original" | "mono" | "warm">("original");
   const [countdown, setCountdown] = useState<number | null>(null);

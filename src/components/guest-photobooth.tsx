@@ -197,7 +197,7 @@ export function GuestPhotobooth({
   const recordDurationRef = useRef(0);
 
   const [step, setStep] = useState<
-    "welcome" | "name" | "layout" | "camera" | "review" | "developing" | "result"
+    "welcome" | "name" | "layout" | "camera" | "review" | "developing" | "result" | "sending"
   >("welcome");
   const [guest, setGuest] = useState("");
   const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template && event.settings.frame_template in FRAME_STYLES ? event.settings.frame_template as keyof typeof FRAME_STYLES : "classic";
@@ -430,7 +430,14 @@ export function GuestPhotobooth({
 
     if (demo) {
       setSaved(true);
-      setMessage("Ini hanya demo. Foto tidak dikirim ke server.");
+      setStep("sending");
+      window.setTimeout(() => {
+        setSaved(false);
+        setPhoto(null);
+        setPhotos([]);
+        setMessage("");
+        setStep("welcome");
+      }, 2100);
       return;
     }
 
@@ -463,9 +470,14 @@ export function GuestPhotobooth({
       }
 
       setSaved(true);
-      setMessage(
-        "Foto berhasil disimpan. Terima kasih sudah menjadi bagian dari cerita ini!"
-      );
+      setStep("sending");
+      window.setTimeout(() => {
+        setSaved(false);
+        setPhoto(null);
+        setPhotos([]);
+        setMessage("");
+        setStep("welcome");
+      }, 2100);
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Foto gagal disimpan."
@@ -853,6 +865,18 @@ export function GuestPhotobooth({
           </section>
         )}
 
+        {step === "sending" && (
+          <section className="photo-developing memory-sending" aria-live="polite">
+            <p className="eyebrow">A MEMORY, SENT WITH LOVE</p>
+            <div className="memory-envelope" aria-hidden="true">
+              <div className="envelope-card"><span>♡</span><small>EVERMEMORY</small></div>
+              <div className="envelope-flap" />
+            </div>
+            <h1>Memory <em>sent.</em></h1>
+            <p>Terima kasih sudah menjadi bagian dari cerita ini.</p>
+          </section>
+        )}
+
         {step === "result" && photo && (
           <section className="guest-welcome">
             <p className="eyebrow">YOUR PHOTOBOOTH MEMORY</p>
@@ -886,9 +910,7 @@ export function GuestPhotobooth({
               disabled={busy || saved || !consent}
               onClick={savePhoto}
             >
-              {busy
-                ? "Mengirim…"
-                : "Kirim Memory"}
+              {busy ? "Mengirim…" : "Kirim Memory"}
               <Upload size={16} />
             </button>
 
@@ -926,19 +948,6 @@ export function GuestPhotobooth({
               </p>
             )}
 
-            <button
-              className="text-link"
-              onClick={() => {
-                setPhoto(null);
-                setPhotos([]);
-                setSaved(false);
-                setMessage("");
-                setCameraError("");
-                setStep("welcome");
-              }}
-            >
-              <RefreshCw size={14} /> Finish
-            </button>
           </section>
         )}
       </div>

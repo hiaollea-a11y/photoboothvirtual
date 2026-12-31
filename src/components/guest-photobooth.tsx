@@ -102,11 +102,17 @@ async function composePhotoFrame(
       ctx.restore();
     });
 
-    // Replace only the original footer lettering area; do not add or redraw
-    // any decorative elements. Keep the artwork's existing ornaments intact.
-    const footerTop = layoutId === "love-1" ? 1360 : 1485;
-    ctx.fillStyle = layoutId === "love-2" ? "#431d1d" : "#461312";
-    ctx.fillRect(205, footerTop, 670, 300);
+    // Remove the original footer lettering only, leaving the corner artwork intact.
+    // For the textured two-photo design, reuse its own blank paper texture.
+    const footerTop = 1360;
+    if (layoutId === "love-2") {
+      for (let y = footerTop; y < 1760; y += 40) {
+        ctx.drawImage(artwork, 270, 270, 540, 40, 270, y, 540, 40);
+      }
+    } else {
+      ctx.fillStyle = "#461312";
+      ctx.fillRect(270, footerTop, 540, 400);
+    }
 
     // Wait for the matching webfonts before drawing event-specific text.
     await Promise.all([

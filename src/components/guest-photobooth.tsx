@@ -168,7 +168,7 @@ export function GuestPhotobooth({
     "welcome" | "name" | "layout" | "camera" | "review" | "developing" | "result"
   >("welcome");
   const [guest, setGuest] = useState("");
-  const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template || "classic";
+  const frameTemplate: keyof typeof FRAME_STYLES = event.settings?.frame_template && event.settings.frame_template in FRAME_STYLES ? event.settings.frame_template as keyof typeof FRAME_STYLES : "classic";
   const [layoutId, setLayoutId] = useState(event.settings?.frame_template === "love-2" ? "love-2" : event.settings?.frame_template === "love-3" ? "love-3" : event.settings?.frame_template === "love-1" ? "love-1" : "P");
   const layoutCount = layoutId === "love-1" ? 1 : layoutId === "love-2" ? 2 : layoutId === "love-3" ? 3 : PHOTO_LAYOUTS[layoutId].captureCount;
   const [photoFilter, setPhotoFilter] = useState<"original" | "mono" | "warm">("original");
